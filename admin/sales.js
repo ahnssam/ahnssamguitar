@@ -37,7 +37,7 @@
     const ST = {
         o: { period: '30d', from: '', to: '', status: 'paid', who: 'all', test: false, q: '', page: 1, open: null, odd: false },
         s: { unit: 'month', test: false, sel: null, fee: store.get('feeRate', 3.74) },
-        m: { period: '30d', from: '', to: '', all: false, sort: 'views', dir: -1 },
+        m: { period: '30d', from: '', to: '', all: false, sort: 'views', dir: -1, grp: store.get('mktGrp', 'style'), cat: '' },
     };
 
     // ---------- 모양 ----------
@@ -105,6 +105,10 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
 .bang{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:#e5484d;color:#fff;font-size:11px;font-weight:900;line-height:1;flex:0 0 auto}
 .oddbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:16px;background:#fff;font:inherit;font-size:13px;color:#666;cursor:pointer;white-space:nowrap}
 .oddbtn:hover{color:var(--ink)}.oddbtn.on{background:#f4f4f4}.oddbtn i{font-size:11px}
+.sl-cat{margin:12px 0}.sl-cat h4{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px;font-weight:800;margin:0 0 8px}.sl-cat h4 small{color:var(--sub);font-weight:500;font-size:12px}
+.sl .cdot{display:inline-flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}.sl .cdot i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.sl .share{display:flex;align-items:center;gap:6px;justify-content:flex-end}.sl .share .bar{width:70px;margin:0}.sl .share small{color:var(--sub);font-size:11.5px;min-width:34px;text-align:right}
+.catf{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 12px;border-radius:14px;background:#eaf5ee;color:var(--green);font-size:12.5px;font-weight:700;border:0;cursor:pointer}.catf i{font-size:11px}
 .sl-bar .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.sl-bar .seg::-webkit-scrollbar{display:none}
 @media (max-width:760px){table.sl{min-width:660px}.mtabs button{padding:10px 11px 9px;font-size:14px}.sl-sum{grid-template-columns:1fr 1fr}.sl-two{grid-template-columns:1fr}.sl-bar input[type=search]{width:100%}.sl-card b{font-size:18px}}`;
         document.head.appendChild(st);
@@ -115,7 +119,7 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
         if (loading && !force) return loading;
         loading = (async () => {
             const [sr, or] = await Promise.all([
-                sb.from('sheets').select('id, title, artist, style, kind, price, song_key, komca_code, published, updated_at'),
+                sb.from('sheets').select('id, title, artist, style, genre, kind, price, song_key, komca_code, published, updated_at'),
                 sb.from('sheet_orders').select('*').order('created_at', { ascending: false }).limit(5000),
                 fetch('../data/sheet-released.json?v=2026111802').then(r => r.ok ? r.json() : {}).then(j => { REL = (j && j.d) || {}; }).catch(() => {}),
             ]);
@@ -382,7 +386,27 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
         if (p.all || recent) Object.values(SH).filter(s => s.published).forEach(s => get(s.id));   // 최근 올린 순은 조회가 0인 새 악보도 보이게
         const tot = Object.values(per).reduce((a, x) => ({ views: a.views + x.views, carts: a.carts + x.carts, orders: a.orders + x.orders, rev: a.rev + x.rev }), { views: 0, carts: 0, orders: 0, rev: 0 });
         const conv = x => x.views ? x.orders / x.views : -1;
-        const rows = Object.entries(per).sort((a, b) => {
+        // 카테고리별 (2026-11-29 사용자: '마케팅 분석에 카테고리별도') — 종류별(통기타·일렉…) / 장르별(가요·록·OST…). 줄을 누르면 아래 악보 표가 그 카테고리만
+        const byStyle = p.grp !== 'genre';
+        const catOf = id => { const sh = SH[id]; return byStyle ? ((sh && STYLE[sh.style]) ? sh.style : 'other') : ((sh && sh.genre) || '장르 없음'); };
+        const catName = k => byStyle ? STYLE[k][0] : k;
+        const catColor = k => byStyle ? STYLE[k][1] : '#8fcaa5';
+        const C = {};
+        const cget = k => (C[k] = C[k] || { k, live: 0, views: 0, carts: 0, orders: 0, rev: 0 });
+        Object.values(SH).filter(sh => sh.published).forEach(sh => { cget(catOf(sh.id)).live++; });
+        Object.entries(per).forEach(([id, x]) => { const c = cget(catOf(id)); c.views += x.views; c.carts += x.carts; c.orders += x.orders; c.rev += x.rev; });
+        const CR = Object.values(C).sort((a, b) => b.rev - a.rev || b.orders - a.orders || b.views - a.views || b.live - a.live);
+        if (p.cat && !C[p.cat]) p.cat = '';
+        const shareOf = c => tot.rev ? c.rev / tot.rev : tot.views ? c.views / tot.views : 0;
+        const catRows = CR.map(c => `<tr class="clk${p.cat === c.k ? ' sel' : ''}" data-mcat="${esc(c.k)}"><td><span class="cdot" style="--c:${catColor(c.k)}"><i></i>${esc(catName(c.k))}</span></td>
+            <td class="r">${num(c.live)}</td><td class="r">${num(c.views)}</td><td class="r">${num(c.carts)}</td><td class="r"><b>${num(c.orders)}</b></td>
+            <td class="r">${c.views ? pct(c.orders, c.views) : '–'}</td><td class="r">${c.rev ? won(c.rev) : '–'}</td>
+            <td class="r"><div class="share"><div class="bar"><span style="width:${Math.round(100 * shareOf(c))}%"></span></div><small>${Math.round(100 * shareOf(c))}%</small></div></td></tr>`).join('');
+        const catBox = `<div class="sl-cat"><h4>카테고리별 <div class="seg" data-mgrp>${[['style', '종류별'], ['genre', '장르별']].map(([k, n]) => `<button data-g="${k}"${(byStyle ? 'style' : 'genre') === k ? ' class="on"' : ''}>${n}</button>`).join('')}</div>
+            <small>줄을 누르면 아래 악보 표가 그 ${byStyle ? '종류' : '장르'}만 보여요</small></h4>
+            <div class="sl-tw"><table class="sl"><thead><tr><th>${byStyle ? '종류' : '장르'}</th><th class="r">판매 중 악보</th><th class="r">조회</th><th class="r">장바구니</th><th class="r">결제</th><th class="r">전환율</th><th class="r">매출</th><th class="r">${tot.rev ? '매출' : '조회'} 비중</th></tr></thead>
+            <tbody>${catRows || '<tr><td colspan="8" class="sl-empty">숫자가 없어요</td></tr>'}</tbody></table></div></div>`;
+        const rows = Object.entries(per).filter(([id]) => !p.cat || catOf(id) === p.cat).sort((a, b) => {
             if (recent) return relKey(b[0]).localeCompare(relKey(a[0])) || b[1].views - a[1].views;
             const va = p.sort === 'conv' ? conv(a[1]) : p.sort === 'title' ? sheetName(a[0]) : a[1][p.sort], vb = p.sort === 'conv' ? conv(b[1]) : p.sort === 'title' ? sheetName(b[0]) : b[1][p.sort];
             return (typeof va === 'string' ? va.localeCompare(vb, 'ko') : va - vb) * p.dir || b[1].views - a[1].views;
@@ -413,6 +437,8 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
                 ${recent ? '' : `<label class="ck"><input type="checkbox" data-mall${p.all ? ' checked' : ''}> 판매 중인 악보 모두 보기</label>`}</div>
             ${T == null ? `<p class="sl-note warn"><i class="fas fa-circle-info"></i> 조회·장바구니 숫자는 서버 함수(<code>db/sheet_shop_admin.sql</code>)를 적용한 뒤부터 쌓여요. 지금은 결제 숫자만 보여요.</p>` : ''}
             ${chart}
+            ${catBox}
+            ${p.cat ? `<div class="sl-bar"><button class="catf" data-mcat="${esc(p.cat)}">${esc(catName(p.cat))}만 보는 중 <i class="fas fa-xmark"></i></button></div>` : ''}
             <div class="sl-tw"><table class="sl"><thead><tr>${th('title', '악보')}${th('views', '조회')}${th('carts', '장바구니')}${th('orders', '결제')}${th('conv', '전환율')}${th('rev', '매출')}</tr></thead>
             <tbody>${body || `<tr><td colspan="6" class="sl-empty">이 기간에 숫자가 없어요</td></tr>`}</tbody></table></div>
             <p class="sl-note">조회 = 악보 페이지를 연 브라우저 수(같은 브라우저의 같은 악보는 하루 한 번, 검색 로봇·운영 계정은 안 셈) · 장바구니 = 장바구니에 담은 수 ·
@@ -474,6 +500,8 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
         const su = e.target.closest('[data-sseg] [data-u]'); if (su) { ST.s.unit = su.dataset.u; ST.s.sel = null; render(); return; }
         const sk = e.target.closest('[data-sk]'); if (sk) { ST.s.sel = sk.dataset.sk; render(); return; }
         const mv = e.target.closest('[data-mseg] [data-mv]'); if (mv) { if (mv.dataset.mv === 'recent') ST.m.sort = 'recent'; else if (ST.m.sort === 'recent') { ST.m.sort = 'views'; ST.m.dir = -1; } render(); return; }
+        const mg = e.target.closest('[data-mgrp] [data-g]'); if (mg) { if (ST.m.grp !== mg.dataset.g) { ST.m.grp = mg.dataset.g; ST.m.cat = ''; store.set('mktGrp', ST.m.grp); } render(); return; }
+        const mc = e.target.closest('[data-mcat]'); if (mc) { ST.m.cat = ST.m.cat === mc.dataset.mcat ? '' : mc.dataset.mcat; render(); return; }
         const ms = e.target.closest('[data-msort]'); if (ms) { const k = ms.dataset.msort; if (ST.m.sort === k) ST.m.dir *= -1; else { ST.m.sort = k; ST.m.dir = k === 'title' ? 1 : -1; } render(); return; }
         if (e.target.closest('[data-reload]')) { loaded = false; loading = null; traffic = null; backfilled = false; render(); return; }
         const tr = e.target.closest('tr[data-oid]');
