@@ -595,6 +595,10 @@
                 <div class="yt-more" id="ytMore"></div>
                 <button class="btn yt-add" id="ytAdd" type="button" title="이 악보에 영상을 하나 더 걸어요 (판매 페이지에 대표 영상 아래로 보여요)"><i class="fas fa-plus"></i> 영상 더 넣기</button></div>
 
+            <!-- 2026-11-29 사용자: '곡 전체인 줄 알았다' 환불 뒤 — 문제 제기된 곡만 판매 페이지 구매하기 바로 위 노란 상자로. DB 칸은 예전 '설명'(description) 그대로 -->
+            <div class="f full"><label>구매 전 확인 <small>판매 페이지 구매하기 바로 위 노란 상자 · 비우면 안 보여요 · **두 별표** 사이는 굵게</small></label>
+                <textarea name="description" rows="2" maxlength="300" placeholder="예: 원곡 전체가 아니라 인트로·벌스·후렴을 한 번씩 담은 **한 장(35마디) 편곡**이에요."></textarea></div>
+
             <!-- 저작권 정보는 나중에 한꺼번에 넣을 거라 접어 둔다 -->
             <details class="fold full" id="copyFold"><summary>저작권 정보 <small>음저협 정산·저작물 리스트용 — 나중에 한꺼번에</small></summary>
                 <div class="fold-in">
@@ -1084,7 +1088,7 @@
         $('edMsg').textContent = '';
         pdfMeta = null; setDrop(''); pdfMsg('');   // 앞에 연 악보의 PDF 안내가 남지 않게 (2026-11-08: 그대에게를 열었는데 토이스토리 PDF 안내가 보였음)
         if (s) {
-            ['title', 'title_original', 'artist', 'kind', 'style', 'genre', 'price', 'capo', 'lyricist', 'composer', 'album', 'label', 'release_date', 'komca_code']
+            ['title', 'title_original', 'artist', 'kind', 'style', 'genre', 'price', 'capo', 'description', 'lyricist', 'composer', 'album', 'label', 'release_date', 'komca_code']
                 .forEach(k => {
                     const el = form.elements[k];
                     if (!el) return;
@@ -1932,6 +1936,7 @@
             youtube_id: yt,
             youtube_more: ytMore,
             capo: parseInt(el.capo.value, 10) || null,
+            description: nul(el.description.value),   // 구매 전 확인
             lyricist: nul(el.lyricist.value),
             composer: nul(el.composer.value),
             album: nul(el.album.value),
