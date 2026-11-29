@@ -5709,7 +5709,7 @@
             transform: translate(-50%, -50%);
             width: 2px;
             height: 36px;
-            background: rgba(42, 107, 74, 0.55);
+            background: #7c9f8c;   /* 투명 없이 — 삼성 다크 모드에서 거의 안 보였음 (2026-11-29) */
         }
         .tuner-meter-ok-left, .tuner-meter-ok-right {
             position: absolute;
@@ -5722,19 +5722,29 @@
         }
         .tuner-meter-ok-left { left: calc(50% - 8%); }
         .tuner-meter-ok-right { left: calc(50% + 8%); }
+        /* 바늘 — 2026-11-29 사용자 폰(삼성 인터넷 다크 모드) 캡처: 바늘(연두 바탕 + 빛)이 거의 검은 초록(#0f2a07)으로 뒤집혀 안 보였다.
+           같은 화면에서 테두리로 그린 화살표·얇은 선은 밝기가 거꾸로(밝음 ↔ 어두움) 뒤집혀 중간 초록으로 보였음.
+           → 바늘도 바탕 대신 테두리로 그리고, 색은 진한 초록(뒤집으면 밝은 초록). 빛은 ::after 로 따로.
+           밝은 화면에선 진한 초록 바늘, 맞으면 더 진하게. 사이트 다크 모드는 아래에서 밝은 초록으로 */
         .tuner-meter-needle {
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 4px;
+            width: 0;
             height: 40px;
-            background: var(--green-light);
+            border-left: 4px solid #2a7549;
             border-radius: 2px;
-            transition: left 0.25s ease-out, background 0.3s;
-            box-shadow: 0 0 15px rgba(114, 196, 146, 0.6);
+            transition: left 0.25s ease-out, border-color 0.3s;
         }
-        .tuner-meter-needle.in-tune { background: var(--green-dark); box-shadow: 0 0 14px rgba(58, 138, 92, 0.6); }
+        .tuner-meter-needle::after {
+            content: ''; position: absolute; top: 0; bottom: 0; left: -4px; width: 4px; border-radius: 2px;
+            box-shadow: 0 0 15px rgba(114, 196, 146, 0.6); transition: box-shadow 0.15s ease-out;
+        }
+        .tuner-meter-needle.in-tune { border-left-color: #1b5634; }
+        .tuner-meter-needle.in-tune::after { box-shadow: 0 0 14px rgba(58, 138, 92, 0.65); }
+        :root[data-theme="dark"] .tuner-meter-needle { border-left-color: var(--green-light); }
+        :root[data-theme="dark"] .tuner-meter-needle.in-tune { border-left-color: #b5e6c8; }
         /* 선 바깥쪽 → 중앙을 향하는 삼각형 (튜닝 가이드)
            2026-11-29 사용자: 삼성 인터넷(다크 모드 색 반전)에서 옅은 연두(투명 30%)가 아주 어두운 초록으로 뒤집혀 안 보였다.
            → 투명 없이 중간 밝기 초록으로 — 밝기를 뒤집어도 중간쯤이라 밝은 바탕·어두운 바탕 둘 다에서 보인다. 크기도 조금 키움 */
@@ -12382,7 +12392,7 @@
                     const needleEl = document.getElementById('tunerNeedle');
                     const statusEl = document.getElementById('tunerStatus');
 
-                    needleEl.style.transition = 'left 260ms ease-out, background 150ms ease-out, box-shadow 150ms ease-out';
+                    needleEl.style.transition = 'left 260ms ease-out, border-color 150ms ease-out';
 
                     let smoothedCents = 0;
                     let smoothedFreq = 0;
