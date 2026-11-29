@@ -30,7 +30,7 @@ PAGES = [
     ('/requests.html', '2026-11-05', 'daily', '0.8'),
     ('/session-gallery.html', '2026-04-26', 'monthly', '0.7'),
     ('/play/', '2026-11-16', 'weekly', '0.8'),
-    ('/play/guitar.html', '2026-11-17', 'weekly', '0.8'),
+    ('/play/guitar.html', '2026-11-29', 'weekly', '0.8'),
     ('/play/quiz.html', '2026-11-15', 'weekly', '0.7'),
     ('/play/worldcup.html', '2026-11-14', 'weekly', '0.7'),
     ('/play/boom.html', '2026-11-15', 'monthly', '0.6'),
