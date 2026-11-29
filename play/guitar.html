@@ -89,6 +89,7 @@
     .stage .res.daily.got i { display: none; }
     @media (max-width: 380px) { .stage > .gL, .stage > .gR { top: 6px; gap: 4px; } .stage > .gL { left: 6px; } .stage > .gR { right: 6px; } .stage .res { height: 30px; padding: 0 8px; font-size: 12.5px; gap: 4px; } .stage .iconbtn { width: 30px; height: 30px; } .stage .res.adg i.fa-coins { display: none; } }
     /* 휴대폰 위 줄에 '골드 받기'가 같이 뜨면 자리가 모자라서 차례로 줄인다 (2026-11-19): 몇 번째(n/5)는 창·알림에서 보이니 빼고 → 광고 표시 → 출석은 선물 아이콘만 */
+    .stage.tg1 .res.adg .adn, .stage.tg2 .res.adg i.adi, .stage.tg2 .res.adg i.fa-coins, .stage.tg3 #rDaily:not(.got) span { display: none; }   /* fitGold 가 겹칠 때만 붙임 (2026-11-29) */
     @media (max-width: 420px) { .stage .res.adg .adn { display: none; } }
     @media (max-width: 365px) { .stage .res.adg i.adi { display: none; } }
     @media (max-width: 345px) { .stage:has(#rAdG:not([hidden])) #rDaily span { display: none; } }   /* 2026-11-19 사용자: 폰에서 아이콘 + 1/5 만이라 뭔지 몰라서 '골드 받기' 글자는 남기고 동전 아이콘을 뺌 */
@@ -2723,10 +2724,14 @@ function fitGold() {
     const G = shownGold();
     el.textContent = gf(G);
     if (!L.offsetWidth) return;
-    const bar = L.parentElement;
-    const over = bar.id === 'gkBar' ? bar.scrollWidth > bar.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1
-        : L.getBoundingClientRect().right + 6 > R.getBoundingClientRect().left || el.scrollWidth > el.clientWidth + 1;
-    if (over) el.textContent = gshort(G);
+    const bar = L.parentElement, inStage = bar.id !== 'gkBar';
+    const over = () => inStage ? L.getBoundingClientRect().right + 6 > R.getBoundingClientRect().left || el.scrollWidth > el.clientWidth + 1
+        : bar.scrollWidth > bar.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1;
+    if (inStage) bar.classList.remove('tg1', 'tg2', 'tg3');
+    if (!over()) return;
+    el.textContent = gshort(G);
+    // 2026-11-29: 폰(430px)에서 '골드 받기'와 '출석 보상'이 같이 뜨면 서로 겹쳤음 → 그래도 넘치면 차례로 줄인다(n/5 → 광고·동전 아이콘 → 출석 글자)
+    if (inStage) for (const c of ['tg1', 'tg2', 'tg3']) { if (!over()) break; bar.classList.add(c); }
 }
 function updBar(goldBump) {
     fitGold();
