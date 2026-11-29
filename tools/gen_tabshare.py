@@ -12,6 +12,9 @@
 종류 칩 · 곡 제목 · 가수 · 사이트 이름. 처음(같은 날)엔 악보 위쪽을 그대로 잘라 넣었더니
 네이버 큰 카드에서 TAB 이 거의 다 읽혀서(사용자: '악보를 거의 다 공개하는 꼴') 바꿨다.
 
+og:url 은 넣지 않는다 — 네이버가 카드를 기억할 때 og:url 로 묶어서, 주소 뒤에 ?v=2 를 붙여 새로 받게 해도 예전 카드가 나올 수 있어서
+(2026-11-29 해리포터 카드가 예전 그림으로 남음).
+
 악보를 새로 공개하거나 곡명·가수·종류·미리보기를 바꾸면 다시 돌린다 (Pillow 필요):
     python3 -m venv /tmp/gkv && /tmp/gkv/bin/pip install pillow    # 한 번
     /tmp/gkv/bin/python tools/gen_tabshare.py
@@ -166,7 +169,6 @@ def page(s, k8, img_v):
 <meta property="og:image" content="{SITE}/images/og/t/{k8}.jpg?v={img_v}">
 <meta property="og:image:width" content="{W}"><meta property="og:image:height" content="{H}">
 <meta property="og:image:type" content="image/jpeg">
-<meta property="og:url" content="{SITE}/t/{k8}">
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0;url={detail}">
 <script>location.replace({json.dumps(detail)} + location.hash);</script>
