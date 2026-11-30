@@ -36,7 +36,8 @@
     let buyersFn = true, traffic = null, trafficFn = true, backfilled = false;
     const ST = {
         o: { period: '30d', from: '', to: '', status: 'paid', who: 'all', test: false, q: '', page: 1, open: null, odd: false },
-        s: { unit: 'month', test: false, sel: null, fee: store.get('feeRate', 3.74) },
+        s: { unit: 'month', test: false, sel: null, fee: store.get('feeRate', 3.74), ym: null, yy: null, view: null },
+        c: { ym: today().slice(0, 7), sel: today() },   // 주문 관리 달력: 보는 달 · 고른 날
         m: { period: '30d', from: '', to: '', all: false, sort: 'views', dir: -1, grp: store.get('mktGrp', 'style'), cat: '' },
     };
 
@@ -110,7 +111,35 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
 .sl .share{display:flex;align-items:center;gap:6px;justify-content:flex-end}.sl .share .bar{width:70px;margin:0}.sl .share small{color:var(--sub);font-size:11.5px;min-width:34px;text-align:right}
 .catf{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 12px;border-radius:14px;background:#eaf5ee;color:var(--green);font-size:12.5px;font-weight:700;border:0;cursor:pointer}.catf i{font-size:11px}
 .sl-bar .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.sl-bar .seg::-webkit-scrollbar{display:none}
-@media (max-width:760px){table.sl{min-width:660px}.mtabs button{padding:10px 11px 9px;font-size:14px}.sl-sum{grid-template-columns:1fr 1fr}.sl-two{grid-template-columns:1fr}.sl-bar input[type=search]{width:100%}.sl-card b{font-size:18px}}`;
+.sl-calrow{display:grid;grid-template-columns:330px minmax(0,1fr);gap:12px;margin:12px 0 4px;align-items:start}
+.sl-calrow.sc{margin:0 0 12px;align-items:stretch}.sl-calrow>.sl-chart{margin:0;display:flex;flex-direction:column}.sl-calrow>.sl-chart svg{margin:auto 0}
+.cal{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 12px 10px;min-width:0}
+.cal-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cal-h b{flex:1;text-align:center;font-size:15px;font-weight:800}
+.cal-h button{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#555;cursor:pointer;font-size:12px}
+.cal-h button:hover:not(:disabled){border-color:var(--green);color:var(--green)}.cal-h button:disabled{opacity:.3;cursor:default}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal-g .wd{font-size:11.5px;color:var(--sub);text-align:center;padding-bottom:2px}.cal-g .wd.sat{color:#3b6fb6}.cal-g .wd.sun{color:#d94141}
+.cal-y{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.cd,.cm{border:0;border-radius:8px;background:none;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1.2;min-width:0}
+.cd{height:42px}.cm{height:62px}
+button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e7f2eb}
+.cd b,.cm b{font-size:13px;font-weight:600}
+.cd small,.cm small{font-size:10px;font-weight:800;color:var(--green);white-space:nowrap;letter-spacing:-.3px}
+.cd.sat b{color:#3b6fb6}.cd.sun b{color:#d94141}
+.cd.has,.cm.has{background:#f0f7f2}
+.cd.out{opacity:.4}
+.cd.fut,.cm.fut{cursor:default}.cd.fut b,.cm.fut b{color:#cfcfcf}
+.cd.tod,.cm.tod{box-shadow:inset 0 0 0 1.5px var(--green)}
+.cd.rng,.cm.rng{background:#bddfc9}.cd.rng.out{opacity:.65}.cd.fut.rng,.cm.fut.rng{background:#ebf5ee}.cd.fut.rng b,.cm.fut.rng b{color:#b5c9bc}
+.cd.sel,.cm.sel{background:var(--green)}.cd.sel b,.cd.sel small{color:#fff}
+.cal-f{display:flex;align-items:baseline;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid #f0f0f0;font-size:12.5px;color:var(--sub)}
+.cal-f b{margin-left:auto;color:var(--ink);font-size:15px;font-weight:900;white-space:nowrap}.cal-f span{white-space:nowrap}
+.cal-tip{font-size:11.5px;color:#a0a0a0;margin-top:4px}
+.cal-d h4{display:flex;align-items:center;gap:8px}.cal-d .tg{margin:0}
+.cal-d .cal-big{margin:0 0 8px}.cal-d .cal-big b{display:block;font-size:26px;font-weight:900;color:var(--green);line-height:1.25}.cal-d .cal-big span{font-size:12.5px;color:var(--sub)}
+.cal-d .cal-go{margin-top:10px}
+@media (max-width:760px){.sl-calrow,.sl-calrow.sc{grid-template-columns:minmax(0,1fr)}table.sl{min-width:660px}.mtabs button{padding:10px 11px 9px;font-size:14px}.sl-sum{grid-template-columns:1fr 1fr}.sl-two{grid-template-columns:1fr}.sl-bar input[type=search]{width:100%}.sl-card b{font-size:18px}}`;
         document.head.appendChild(st);
     }
 
@@ -247,6 +276,98 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
         return `<div class="sl-sum">${card('오늘', sumIn(t, t))}${card('이번 주 <em>(월~)</em>', sumIn(w1, t))}${card(`이번 달 <em>(${+t.slice(5, 7)}월)</em>`, sumIn(m1, t), true)}${card(`지난달 <em>(${+lm.slice(5, 7)}월)</em>`, sumIn(lm1, lm))}</div>`;
     }
 
+    // ---------- 미니 달력 (2026-12-01 사용자) ----------
+    // "미니 캘린더 — 오늘 말고 다른 날짜도 누르면 그날 얼마 벌었는지. 지나간 날짜는 누를 수 있고 아직 안 온 날짜는 못 누르게"
+    // + "정산 관리에도 — 단위(일·주·월·연)를 누르면 달력에 그날·그 주·그 달이 하이라이트".
+    //   주 단위(월~일)가 달력 한 줄이 되게 월요일부터 그리고, 앞뒤 달 날짜도 흐리게 채운다. 연 단위는 열두 달 칸.
+    //   주문 관리 = 날을 골라 옆에 그날 매출 · 정산 관리 = 고른 기간(막대·표와 같이)을 칠함.
+    const WDM = ['월', '화', '수', '목', '금', '토', '일'];
+    const shortWon = n => n >= 10000 ? (Math.round(n / 1000) / 10) + '만' : num(n);
+    const lastDay = ym => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).toISOString().slice(0, 10);
+    const addMonths = (ym, n) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
+    const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+    const firstYm = P => { const t = today(), f = P.reduce((m, o) => o.pday < m ? o.pday : m, t); return f.slice(0, 7); };
+    function dayMap(P) {
+        const m = {};
+        P.forEach(o => { const x = m[o.pday] || (m[o.pday] = { rev: 0, n: 0, L: [] }); x.rev += o.amount; x.n++; x.L.push(o); });
+        return m;
+    }
+    const calHead = (key, label, prevOk, nextOk, what) => `<div class="cal-h">
+        <button type="button" data-cnav="${key}" data-step="-1"${prevOk ? '' : ' disabled'} aria-label="앞 ${what}"><i class="fas fa-chevron-left"></i></button>
+        <b>${label}</b>
+        <button type="button" data-cnav="${key}" data-step="1"${nextOk ? '' : ' disabled'} aria-label="다음 ${what}"><i class="fas fa-chevron-right"></i></button></div>`;
+    function monthGrid(ym, D, mark) {
+        const t = today(), d1 = ym + '-01', lead = (new Date(d1 + 'T00:00:00Z').getUTCDay() + 6) % 7, n = +lastDay(ym).slice(8);
+        const start = addDays(d1, -lead), cells = Math.ceil((lead + n) / 7) * 7;
+        let h = WDM.map((w, i) => `<span class="wd${i === 5 ? ' sat' : i === 6 ? ' sun' : ''}">${w}</span>`).join('');
+        for (let i = 0; i < cells; i++) {
+            const k = addDays(start, i), x = D[k], fut = k > t, wd = i % 7;
+            const c = 'cd' + (k.slice(0, 7) !== ym ? ' out' : '') + (k === t ? ' tod' : '') + (wd === 5 ? ' sat' : wd === 6 ? ' sun' : '')
+                + (fut ? ' fut' : x ? ' has' : '') + mark(k);   // 아직 안 온 날도 고른 기간이면 옅게 칠함(누를 수는 없음)
+            const inner = `<b>${+k.slice(8)}</b>${x ? `<small>${shortWon(x.rev)}</small>` : ''}`;
+            h += fut ? `<span class="${c}" aria-disabled="true" title="아직 안 온 날">${inner}</span>`
+                : `<button type="button" class="${c}" data-cd="${k}" title="${esc(blabel(k, 'day'))} · ${x ? `${won(x.rev)} · 결제 ${x.n}건` : '판매 없음'}">${inner}</button>`;
+        }
+        return `<div class="cal-g">${h}</div>`;
+    }
+    function yearGrid(yy, M, mark) {
+        const tm = today().slice(0, 7);
+        let h = '';
+        for (let m = 1; m <= 12; m++) {
+            const k = `${yy}-${String(m).padStart(2, '0')}`, x = M[k], fut = k > tm;
+            const c = 'cm' + (k === tm ? ' tod' : '') + (fut ? ' fut' : x ? ' has' : '') + mark(k);
+            const inner = `<b>${m}월</b>${x ? `<small>${shortWon(x.rev)}</small>` : ''}`;
+            h += fut ? `<span class="${c}" aria-disabled="true" title="아직 안 온 달">${inner}</span>`
+                : `<button type="button" class="${c}" data-cmo="${k}" title="${yy}년 ${m}월 · ${x ? `${won(x.rev)} · 결제 ${x.n}건` : '판매 없음'}">${inner}</button>`;
+        }
+        return `<div class="cal-y">${h}</div>`;
+    }
+    // 주문 관리: 달력 + 고른 날 자세히
+    function ordersCal() {
+        const c = ST.c, t = today(), P = paidOf(false), D = dayMap(P), min = firstYm(P), max = t.slice(0, 7);
+        if (c.sel > t) c.sel = t;
+        c.ym = clamp(c.ym, min, max);
+        const ym = c.ym, mo = Object.keys(D).filter(k => k.slice(0, 7) === ym).reduce((a, k) => [a[0] + D[k].rev, a[1] + D[k].n], [0, 0]);
+        const cal = `<div class="cal">${calHead('o', `${ym.slice(0, 4)}년 ${+ym.slice(5)}월`, ym > min, ym < max, '달')}
+            ${monthGrid(ym, D, k => k === c.sel ? ' sel' : '')}
+            <div class="cal-f"><span>${+ym.slice(5)}월 합계</span><b>${won(mo[0])}</b><span>결제 ${mo[1]}건</span></div>
+            <p class="cal-tip">지나간 날짜를 누르면 그날 번 돈이 보여요</p></div>`;
+        const x = D[c.sel], L = x ? x.L : [], per = {};
+        L.forEach(o => split(o).forEach(s => { (per[s.id] = per[s.id] || { n: 0, rev: 0 }); per[s.id].n++; per[s.id].rev += s.rev; }));
+        const top = Object.entries(per).sort((a, b) => b[1].rev - a[1].rev || b[1].n - a[1].n);
+        const mem = L.filter(o => o.user_id).length, items = L.reduce((s, o) => s + o.ids.length, 0);
+        const det = `<div class="sl-box cal-d"><h4>${c.sel.slice(0, 4) !== t.slice(0, 4) ? c.sel.slice(0, 4) + '년 ' : ''}${esc(blabel(c.sel, 'day'))}${c.sel === t ? '<span class="tg paid">오늘</span>' : ''}</h4>
+            <div class="cal-big"><b>${won(x ? x.rev : 0)}</b><span>${x ? `결제 ${x.n}건 · 악보 ${items}개 · 회원 ${mem} / 비회원 ${x.n - mem}` : '이날은 판매가 없어요'}</span></div>
+            ${top.slice(0, 8).map(([id, v], i) => `<div class="sl-rk"><span class="n">${i + 1}</span><span class="t">${esc(sheetName(id))}<small>${esc(styleOf(id)[0])}</small></span><span class="v">${won(v.rev)}<small>${v.n}개</small></span></div>`).join('')}
+            ${top.length > 8 ? `<p class="sl-note">외 ${top.length - 8}곡</p>` : ''}
+            ${x ? `<button type="button" class="btn cal-go" data-cgo="${c.sel}">이날 주문 목록 보기 <i class="fas fa-arrow-down"></i></button>` : ''}</div>`;
+        return `<div class="sl-calrow">${cal}${det}</div>`;
+    }
+    // 정산 관리: 고른 칸(단위별 bkey) → 날짜 [처음, 끝]
+    function selRange(u, k) {
+        if (u === 'day') return [k, k];
+        if (u === 'week') return [k, addDays(k, 6)];
+        if (u === 'month') return [k + '-01', lastDay(k)];
+        return [k + '-01-01', k + '-12-31'];
+    }
+    const CAL_TIP = { day: '날짜를 누르면 그날을 골라요', week: '날짜를 누르면 그 주(월~일)를 골라요', month: '날짜를 누르면 그 달을 골라요', year: '달을 누르면 그 달을 월 단위로 봐요' };
+    function settleCal(P, S) {
+        const p = ST.s, u = p.unit, t = today(), min = firstYm(P), foot = `<div class="cal-f"><span>${esc(blabel(S.k, u))}</span><b>${won(S.rev)}</b><span>결제 ${S.n}건</span></div>
+            <p class="cal-tip">${CAL_TIP[u]} · 막대·표도 같이 바뀌어요</p>`;
+        if (u === 'year') {
+            const M = {};
+            P.forEach(o => { const k = o.pday.slice(0, 7), x = M[k] || (M[k] = { rev: 0, n: 0 }); x.rev += o.amount; x.n++; });
+            const yy = clamp(p.yy || p.sel, min.slice(0, 4), t.slice(0, 4));
+            p.view = yy;
+            return `<div class="cal">${calHead('s', yy + '년', yy > min.slice(0, 4), yy < t.slice(0, 4), '해')}${yearGrid(yy, M, k => k.slice(0, 4) === p.sel ? ' rng' : '')}${foot}</div>`;
+        }
+        const [a, b] = selRange(u, p.sel);
+        const ym = clamp(p.ym || (u === 'month' ? p.sel : (b < t ? b : t).slice(0, 7)), min, t.slice(0, 7));
+        p.view = ym;
+        const mark = u === 'day' ? (k => k === p.sel ? ' sel' : '') : (k => k >= a && k <= b ? ' rng' : '');
+        return `<div class="cal">${calHead('s', `${ym.slice(0, 4)}년 ${+ym.slice(5)}월`, ym > min, ym < t.slice(0, 7), '달')}${monthGrid(ym, dayMap(P), mark)}${foot}</div>`;
+    }
+
     // ---------- 주문 관리 ----------
     const STATUS = { paid: '결제 완료', pending: '결제 대기', failed: '결제 실패', canceled: '취소' };
     function ordersHtml() {
@@ -287,7 +408,7 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
                     ${o.ids.length > 1 ? `<br>악보별 매출(정가 비율): ${split(o).map(x => esc(sheetName(x.id)) + ' ' + won(x.rev)).join(' · ')}` : ''}</td></tr>` : '');
         }).join('');
         const pager = pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button data-opage="${i + 1}"${i + 1 === p.page ? ' class="on"' : ''}>${i + 1}</button>`).join('')}</div>` : '';
-        return `${summary()}
+        return `${summary()}${ordersCal()}
             <div class="sl-bar"><span class="lbl">기간</span>${periodSeg('o', p)}</div>
             <div class="sl-bar">
                 <div class="seg" data-oseg="status">${[['paid', `결제 완료 ${cnt.paid}`], ...(p.odd ? [['pending', `결제 대기 ${cnt.pending}`], ['failed', `실패·취소 ${cnt.failed}`]] : [])].map(([k, n]) => `<button data-v="${k}"${(p.odd ? p.status : 'paid') === k ? ' class="on"' : ''}>${n}</button>`).join('')}</div>
@@ -336,15 +457,16 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
         const p = ST.s, P = paidOf(p.test), u = p.unit, ks = buckets(u, P), rate = (+p.fee || 0) / 100;
         const by = {}; ks.forEach(k => { by[k] = []; });
         P.forEach(o => { const k = bkey(o.pday, u); if (by[k]) by[k].push(o); });
-        if (!p.sel || !by[p.sel]) p.sel = ks[ks.length - 1];
+        if (!p.sel || p.sel > ks[ks.length - 1]) p.sel = ks[ks.length - 1];   // 달력으로 막대 범위보다 예전 칸을 골랐으면 그대로 둔다
         const row = k => {
-            const L = by[k], rev = L.reduce((s, o) => s + o.amount, 0), fee = Math.round(rev * rate), km = (u === 'month' || u === 'year') ? Math.round(komcaOf(L)) : null;
+            const L = by[k] || P.filter(o => bkey(o.pday, u) === k), rev = L.reduce((s, o) => s + o.amount, 0), fee = Math.round(rev * rate), km = (u === 'month' || u === 'year') ? Math.round(komcaOf(L)) : null;
             return { k, L, n: L.length, items: L.reduce((s, o) => s + o.ids.length, 0), rev, fee, dep: rev - fee, km, net: km == null ? null : rev - fee - km };
         };
         const R = ks.map(row), max = Math.max(1, ...R.map(r => r.rev));
         // 막대 그래프 (왼쪽 = 예전, 오른쪽 = 지금)
+        // 높이는 옆 미니 달력에 맞춤 (2026-12-01)
         // 주 단위는 막대 아래 날짜를 두 줄로 '11/23' / '~11/29' (2026-11-26 사용자: 표처럼 시작~끝이 보이게) — 그만큼 아래 칸을 넓힌다
-        const wk = u === 'week', W = 760, H = wk ? 184 : 170, pad = wk ? 36 : 22, bw = (W - 8) / R.length, show = R.length <= 13 ? 1 : R.length <= 31 ? 3 : 4;
+        const wk = u === 'week', W = 760, H = wk ? 300 : 286, pad = wk ? 36 : 22, bw = (W - 8) / R.length, show = R.length <= 13 ? 1 : R.length <= 31 ? 3 : 4;
         const bars = R.map((r, i) => {
             const h = Math.round((H - pad - 18) * r.rev / max), x = 4 + i * bw, sel = r.k === p.sel, w = Math.min(bw * 0.68, 64);
             return `<g data-sk="${esc(r.k)}" style="cursor:pointer"><title>${esc(blabel(r.k, u))} · ${won(r.rev)} · 결제 ${r.n}건</title>
@@ -367,7 +489,7 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
             <tr><td><b>합계</b></td><td class="r"><b>${T.n}</b></td><td class="r amt">${won(T.rev)}</td><td class="r">${T.rev ? '−' + won(T.fee) : '–'}</td><td class="r"><b>${won(T.dep)}</b></td>
             ${u === 'month' || u === 'year' ? `<td class="r">${T.km ? '−' + won(T.km) : '–'}</td><td class="r amt">${won(T.dep - T.km)}</td>` : ''}</tr></tbody></table></div>`;
         // 고른 기간 자세히: 많이 팔린 악보 · 결제 방법 · 회원/비회원
-        const S = R.find(r => r.k === p.sel) || R[R.length - 1], per = {};
+        const S = R.find(r => r.k === p.sel) || row(p.sel), per = {};
         S.L.forEach(o => split(o).forEach(x => { (per[x.id] = per[x.id] || { n: 0, rev: 0 }); per[x.id].n++; per[x.id].rev += x.rev; }));
         const top = Object.entries(per).sort((a, b) => b[1].rev - a[1].rev || b[1].n - a[1].n).slice(0, 15);
         const pm = {}; S.L.forEach(o => { const k = o.pay_detail || o.method || '알 수 없음'; pm[k] = (pm[k] || 0) + 1; });
@@ -382,7 +504,7 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
         return `${summary()}
             <div class="sl-bar"><span class="lbl">단위</span><div class="seg" data-sseg>${UNITS.map(([k, n]) => `<button data-u="${k}"${u === k ? ' class="on"' : ''}>${n}</button>`).join('')}</div>
                 <label class="ck"><input type="checkbox" data-stest${p.test ? ' checked' : ''}> 테스트 결제 포함</label></div>
-            ${chart}${table}${detail}
+            <div class="sl-calrow sc">${settleCal(P, S)}${chart}</div>${table}${detail}
             <p class="sl-note">매출 = 손님이 낸 금액(부가세 포함, 결제 승인 날 기준 · 한국 시간). 여러 악보를 한 번에 산 주문은 정가 비율로 악보마다 나눠요.
             토스 정산은 거래일 + 4영업일에 들어와요. 음저협 사용료는 곡·달마다 max(77원 × 다운로드, 매출 × 11%) × 92.76%로 어림한 값이고(자작곡 중 음저협에 안 맡긴 곡은 뺌),
             계약서의 매출은 부가세·결제수수료·환불을 뺀 금액이라 실제보다 조금 크게 잡혀요. 정확한 신고 자료는 위 '음저협 정산'(악보 관리 탭)으로 받아요.</p>`;
@@ -518,8 +640,36 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
             render(); return;
         }
         const pg = e.target.closest('[data-opage]'); if (pg) { ST.o.page = +pg.dataset.opage; render(); return; }
-        const su = e.target.closest('[data-sseg] [data-u]'); if (su) { ST.s.unit = su.dataset.u; ST.s.sel = null; render(); return; }
-        const sk = e.target.closest('[data-sk]'); if (sk) { ST.s.sel = sk.dataset.sk; render(); return; }
+        const su = e.target.closest('[data-sseg] [data-u]'); if (su) { Object.assign(ST.s, { unit: su.dataset.u, sel: null, ym: null, yy: null }); render(); return; }
+        const sk = e.target.closest('[data-sk]'); if (sk) { Object.assign(ST.s, { sel: sk.dataset.sk, ym: null, yy: null }); render(); return; }
+        // 미니 달력 — 앞뒤 달·해, 날짜(지나간 날만 단추), 연 단위의 달, '이날 주문 목록 보기'
+        const cn = e.target.closest('[data-cnav]');
+        if (cn) {
+            const st = +cn.dataset.step;
+            if (cn.dataset.cnav === 'o') ST.c.ym = addMonths(ST.c.ym, st);
+            else if (ST.s.unit === 'year') ST.s.yy = String(+ST.s.view + st);
+            else ST.s.ym = addMonths(ST.s.view, st);
+            render(); return;
+        }
+        const cd = e.target.closest('[data-cd]');
+        if (cd) {
+            const k = cd.dataset.cd;
+            if (k > today()) return;
+            if (tab === 'orders') { ST.c.sel = k; ST.c.ym = k.slice(0, 7); }
+            else {   // 그날이 든 칸(단위)을 고른다. 칠한 기간이 지금 보는 달에 걸리면 달은 그대로
+                const s = ST.s, v = s.view; s.sel = bkey(k, s.unit);
+                const [a, b] = selRange(s.unit, s.sel);
+                s.ym = b < v + '-01' || a > lastDay(v) ? null : v;
+            }
+            render(); return;
+        }
+        const cmo = e.target.closest('[data-cmo]'); if (cmo) { Object.assign(ST.s, { unit: 'month', sel: cmo.dataset.cmo, ym: null, yy: null }); render(); return; }
+        const cg = e.target.closest('[data-cgo]');
+        if (cg) {
+            Object.assign(ST.o, { period: 'custom', from: cg.dataset.cgo, to: cg.dataset.cgo, page: 1, odd: false, status: 'paid', open: null });
+            render().then(() => { const w = document.querySelector('#salesPane .sl-tw'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+            return;
+        }
         const mv = e.target.closest('[data-mseg] [data-mv]'); if (mv) { if (mv.dataset.mv === 'recent') ST.m.sort = 'recent'; else if (ST.m.sort === 'recent') { ST.m.sort = 'views'; ST.m.dir = -1; } render(); return; }
         const mg = e.target.closest('[data-mgrp] [data-g]'); if (mg) { if (ST.m.grp !== mg.dataset.g) { ST.m.grp = mg.dataset.g; ST.m.cat = ''; store.set('mktGrp', ST.m.grp); } render(); return; }
         const mc = e.target.closest('[data-mcat]'); if (mc) { ST.m.cat = ST.m.cat === mc.dataset.mcat ? '' : mc.dataset.mcat; render(); return; }
