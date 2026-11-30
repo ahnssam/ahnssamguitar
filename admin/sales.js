@@ -130,7 +130,7 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
                 at: o.approved_at || o.created_at,
             }));
             O.forEach(o => { o.day = kday(o.created_at); o.pday = kday(o.at); });
-            await loadBuyers();
+            await Promise.all([loadBuyers(), pullSeen()]);
             loaded = true;
             bang();
             backfill();
@@ -177,11 +177,32 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
     const isAdminBuyer = o => o.user_id && BUY[o.user_id] && String(BUY[o.user_id].email || '').toLowerCase() === ADMIN_EMAIL;
     // 결제 대기·실패는 접어 두고, 새로 생기면 빨간 느낌표 (2026-11-26 사용자: '결제 실패, 대기 둘 다 접어놔. 이중에 뭐가 올라가면
     //   빨간 느낌표 띄우고 내가 확인하면 느낌표 없어지는 식으로'). 확인 = 접힌 칸을 열어 본 것.
-    //   본 때는 이 브라우저에 기억(admin.oddSeen) — 다른 기기는 그 기기에서 한 번 열면 없어진다. 운영 계정이 만든 주문·테스트 결제는 세지 않는다
+    //   운영 계정이 만든 주문·테스트 결제는 세지 않는다.
+    //   2026-11-30 사용자('환불해 줬는데 그 취소 알림을 폰에서도 이 컴에서도 저 컴에서도 봤다 — 너무 좀 그런데?'):
+    //   ① 우리가 환불한 주문(취소 + fail_code 'REFUNDED')은 알림을 안 띄운다(목록 '실패·취소'엔 '환불'로 그대로 보임).
+    //   ② 본 때를 계정에 저장(로그인 계정 정보 user_metadata.admin_odd_seen) — 한 기기에서 열어 보면 다른 기기에서도 없어진다.
+    //      이 브라우저(admin.oddSeen)에도 같이 기억하고, 둘 중 늦은 쪽을 쓴다.
     const isOdd = o => (o.status === 'pending' || o.status === 'failed' || o.status === 'canceled') && !o.is_test
         && !isAdminBuyer(o) && String(o.guest_email || '').toLowerCase() !== ADMIN_EMAIL;
+    const isRefund = o => o.status === 'canceled' && o.fail_code === 'REFUNDED';
+    const isAlert = o => isOdd(o) && !isRefund(o);
     let oddSeen = +store.get('oddSeen', 0) || 0, oddPrev = oddSeen;   // oddPrev: 열어 본 그때 'NEW' 꼬리표를 붙일 기준
-    const newOdd = () => O.filter(o => isOdd(o) && Date.parse(o.created_at) > oddSeen);
+    let oddCloud = 0;    // 계정에 저장된 본 때
+    const newOdd = () => O.filter(o => isAlert(o) && Date.parse(o.created_at) > oddSeen);
+    async function pullSeen() {   // 계정에 저장된 본 때 읽기 (다른 기기에서 본 것)
+        try {
+            const { data } = await sb.auth.getUser();
+            const v = +((data && data.user && data.user.user_metadata) || {}).admin_odd_seen || 0;
+            oddCloud = v;
+            if (v > oddSeen) { oddSeen = v; if (!ST.o.odd) oddPrev = v; store.set('oddSeen', v); return true; }
+        } catch (e) {}
+        return false;
+    }
+    function pushSeen() {   // 본 때를 계정에 (바뀌었을 때만)
+        if (oddSeen <= oddCloud) return;
+        const v = oddSeen; oddCloud = v;
+        sb.auth.updateUser({ data: { admin_odd_seen: v } }).then(r => { if (r && r.error) oddCloud = 0; }, () => { oddCloud = 0; });
+    }
     function bang() {   // 주문 관리 탭의 빨간 느낌표
         const b = document.querySelector('#mtabs [data-t="orders"]'); if (!b) return;
         const n = loaded ? newOdd().length : 0, cur = b.querySelector('.bang');
@@ -191,8 +212,8 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
     }
     function seeOdd() {   // 접힌 칸을 열었다 = 확인함. 기기 시계가 아니라 지금 있는 대기·실패 주문의 서버 시각(가장 늦은 것)까지 본 것으로
         oddPrev = oddSeen;
-        oddSeen = O.reduce((m, o) => isOdd(o) ? Math.max(m, Date.parse(o.created_at)) : m, oddSeen);
-        store.set('oddSeen', oddSeen); bang();
+        oddSeen = O.reduce((m, o) => isAlert(o) ? Math.max(m, Date.parse(o.created_at)) : m, oddSeen);
+        store.set('oddSeen', oddSeen); bang(); pushSeen();
     }
     const paidOf = test => O.filter(o => o.status === 'paid' && (test || !o.is_test));
     const sheetName = id => (SH[id] && SH[id].title) || '(지운 악보)';
@@ -236,7 +257,7 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
         if (!p.odd || p.status === 'paid') L = L.filter(o => o.status === 'paid');
         else if (p.status === 'pending') L = L.filter(o => o.status === 'pending');
         else L = L.filter(o => o.status === 'failed' || o.status === 'canceled');
-        const isNew = o => p.odd && isOdd(o) && Date.parse(o.created_at) > oddPrev;
+        const isNew = o => p.odd && isAlert(o) && Date.parse(o.created_at) > oddPrev;
         if (p.who === 'member') L = L.filter(o => o.user_id); else if (p.who === 'guest') L = L.filter(o => !o.user_id);
         if (q) L = L.filter(o => {
             const b = BUY[o.user_id] || {};
@@ -258,7 +279,7 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
                 <td class="who">${who}</td>
                 <td class="pm">${esc(o.method || '–')}${o.pay_detail && o.pay_detail !== o.method ? `<small>${esc(o.pay_detail)}</small>` : ''}</td>
                 <td class="r amt">${won(o.amount)}</td>
-                <td>${isNew(o) ? '<span class="tg new">NEW</span>' : ''}<span class="tg ${esc(o.status)}">${STATUS[o.status] || esc(o.status)}</span>${o.is_test ? '<span class="tg test">테스트</span>' : ''}</td></tr>`
+                <td>${isNew(o) ? '<span class="tg new">NEW</span>' : ''}<span class="tg ${esc(o.status)}">${isRefund(o) ? '환불' : (STATUS[o.status] || esc(o.status))}</span>${o.is_test ? '<span class="tg test">테스트</span>' : ''}</td></tr>`
                 + (open ? `<tr class="more"><td colspan="6">주문번호 <span class="oid">${esc(o.order_id)}</span> · ${esc(o.order_name)}
                     ${o.approved_at ? ` · 결제 승인 ${esc(new Date(Date.parse(o.approved_at) + KST).toISOString().slice(0, 16).replace('T', ' '))}` : ''}
                     ${o.receipt_url ? ` · <a href="${esc(o.receipt_url)}" target="_blank" rel="noopener">카드 영수증 <i class="fas fa-arrow-up-right-from-square"></i></a>` : ''}
@@ -519,6 +540,11 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
         render();
     }
 
+    // 다른 기기에서 본 뒤 이 창으로 돌아오면 느낌표를 다시 맞춘다
+    document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState !== 'visible' || !sb || !loaded) return;
+        if (await pullSeen()) { bang(); if (tab === 'orders' && !ST.o.odd) render(); }
+    });
     function start(client, opt) {
         sb = client;
         css();
