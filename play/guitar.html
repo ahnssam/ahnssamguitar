@@ -1569,6 +1569,13 @@ const FAMS = { strat: { name: '스트랫', dexName: '천공 스트랫', names: [
     '지팡이 사탕으로 감은 스트랫', '산타 옷을 입은 스트랫', '진저브레드 하우스가 된 스트랫', '눈사람이 된 스트랫', '산타 썰매가 된 스트랫',
     '눈 내리는 스노볼이 된 스트랫', '크리스마스트리가 된 스트랫', '벽난로 거실이 된 스트랫', '금빛 뿔 순록 왕이 된 스트랫', '북극 산타 마을이 된 스트랫',
     '마크 노플라의 스트랫'] },
+    // 한탕 스트랫 = 범죄 세트(은행 금고털이, 2026-11-30 — docs/기타키우기_GPT_스트랫4세트_범죄_프롬프트.md, 그림은 코덱스가 그림·이름은 Claude가 지음)
+    strat4: { name: '스트랫', dexName: '한탕 스트랫', art: 'strat4', artMax: 20, srv: 'strat', names: [
+    '뒷골목 쓰레기통에 처박힌 스트랫', '전당포에서도 퇴짜 맞은 스트랫', '빗물 배수구에서 건진 스트랫', '공사장 가림막을 받치던 스트랫', '증거물 봉투에 담겨 잊힌 스트랫',
+    '닦고 고쳐 낸 스트랫', '눈가리개 가면을 건 스트랫', '밧줄과 갈고리를 단 스트랫', '금고털이 장비 스트랫', '레이저 감지망 스트랫',
+    '돈 자루 스트랫', '금괴 픽가드 스트랫', '은행 금고문이 된 스트랫', '다이아몬드 진열장이 된 스트랫', '현금 수송차가 된 스트랫',
+    '황금 돼지저금통이 된 스트랫', '금괴 산더미가 된 스트랫', '비밀 지하 금고가 된 스트랫', '전설의 핑크 다이아몬드가 된 스트랫', '세기의 한탕이 된 스트랫',
+    '딕 대일의 스트랫'] },
     // 텔레 2세트·레스폴 2세트 (2026-11-17 사용자가 GPT로 뽑은 21장씩 — docs/기타키우기_GPT_텔레2세트_프롬프트.md · 레스폴2세트). 이름은 그 문서 그대로(Claude가 지음).
     //   텔레 2세트 = 서프 그린 텔레, 집안 살림 고물 → 바닷가 수리 → 바다 전설 → +20 '지미 패이지의 텔레'. 레스폴 2세트 = 블랙 뷰티, 무거운 살림 고물 → 금 이음·경매 → 고대 이집트 → +20 '잭 와일더의 레스폴'.
     //   찾을 때 텔레·레스폴이 나오면 반반으로 1세트·2세트(pickFam). 서버가 아직 'tele2'·'lespaul2'를 모르면 'tele'·'lespaul'로 올린다(srvFam, db/play_guitar_fam_set2.sql 적용 전)
@@ -1758,7 +1765,8 @@ const SET2 = { strat: 'strat2', tele: 'tele2', lespaul: 'lespaul2', superstrat: 
 // 앰프·멀티도 2세트(2026-11-19): 앰프는 반반, 멀티는 1세트 멀티·오락실 멀티·오락실 페달이 1/3씩 — 앰프·멀티가 나올 확률은 그대로
 // 스트랫은 3세트(2026-11-25 성탄 스트랫)가 생겨 1·2·3세트가 1/3씩 — 스트랫이 나올 확률은 그대로
 // 크리스마스 세트(2026-11-26)로 모든 종류가 3세트 — 기타·베이스·앰프는 1·2·3세트가 1/3씩, 이펙터는 멀티 1·2·3세트와 페달 둘이 1/5씩
-const SETS = { amp: ['amp', 'amp2', 'amp3'], multi: ['multi', 'multi2', 'multi3', 'pedal', 'pedal2'], strat: ['strat', 'strat2', 'strat3'],
+// 범죄 세트(2026-11-30~12-01, 그림은 코덱스): 들어온 세트부터 그 종류에 더한다 — 스트랫은 1·2·3·4세트 1/4씩. 서버가 새 계열을 모르면 1세트 이름으로(srv, db/play_guitar_fam_crime.sql 적용 전)
+const SETS = { amp: ['amp', 'amp2', 'amp3'], multi: ['multi', 'multi2', 'multi3', 'pedal', 'pedal2'], strat: ['strat', 'strat2', 'strat3', 'strat4'],
     tele: ['tele', 'tele2', 'tele3'], lespaul: ['lespaul', 'lespaul2', 'lespaul3'], superstrat: ['superstrat', 'superstrat2', 'superstrat3'],
     acoustic: ['acoustic', 'acoustic2', 'acoustic3'], bass: ['bass', 'bass2', 'bass3'] };
 const setsOf = f => SETS[f] || (SET2[f] ? [f, SET2[f]] : [f]);   // 그 종류의 모든 세트(극한의 대결 상대 고르기)
@@ -2964,7 +2972,7 @@ function renderTable() {
 }
 
 // ---------- 도감 ----------
-const DEX_FAMS = ['strat', 'strat2', 'strat3', 'tele', 'tele2', 'tele3', 'lespaul', 'lespaul2', 'lespaul3', 'superstrat', 'superstrat2', 'superstrat3',
+const DEX_FAMS = ['strat', 'strat2', 'strat3', 'strat4', 'tele', 'tele2', 'tele3', 'lespaul', 'lespaul2', 'lespaul3', 'superstrat', 'superstrat2', 'superstrat3',
     'acoustic', 'acoustic2', 'acoustic3', 'bass', 'bass2', 'bass3', 'amp', 'amp2', 'amp3', 'multi', 'multi2', 'multi3', 'pedal', 'pedal2'];   // 2026-11-26 크리스마스 세트로 26줄(546칸)
 const dexHas = (f, lv) => !!((S.dex[f] | 0) & (1 << lv));
 // 도감 탭 (2026-11-26 사용자: '도감도 탭화 해서, 맨 처음엔 전체를 보여주고, 그 옆으로 각 악기별로. 스트랫, 텔레 등등'):
