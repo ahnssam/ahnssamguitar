@@ -21,6 +21,7 @@
   - pull·push 충돌은 임의로 덮어쓰지 않는다. 무엇이 겹쳤는지 설명하고 묻는다.
   - force push, 브랜치 삭제, 기록 되돌리기는 반드시 먼저 묻는다.
 - **Codex 연동** (2026-11-30 사용자 '코덱스 연동해'): Orca에서 코덱스 작업자를 띄워 일을 나눌 수 있다(`orca orchestration worker-start --agent codex`, 이 맥의 코덱스 로그인·Orca 코덱스 계정 그대로). 코덱스는 `CLAUDE.md` 대신 `AGENTS.md`를 읽으니, 거기엔 '`CLAUDE.md`를 나눠서 끝까지 읽고 따를 것'만 적는다(규칙을 옮겨 적지 않음 — 같은 날 사용자 '그냥 claude.md 읽으라고 시켜'). 전역 `~/.codex/AGENTS.md`도 '`~/.claude/CLAUDE.md`와 그 폴더의 `CLAUDE.md`를 읽고 따를 것'만.
+  - **코덱스 채팅은 늘 열어 두기** (같은 날 사용자: '열어두기로 계속 띄워줘' — 처음 시험 때 일이 끝나자 탭이 저절로 닫혔음): 띄울 때 `--keep-open`. 이미 닫혔으면 `orchestration send --to dispatch:<id>`로 다시 열고 `worker-keep-open`. 코덱스 채팅은 이 채팅과 따로라, 사용자는 Orca에서 그 탭을 보거나 직접 말을 걸 수 있다. 기본 흐름: 코덱스가 작업 → Claude가 결과 확인(화면은 로컬 서버) → Claude가 커밋·푸시.
   - 같은 날 읽기만 하는 시험 작업으로 확인: `AGENTS.md`가 시작할 때 지침으로 들어가고, 한글 경로 읽기·명령 실행 모두 됨. 다만 `CLAUDE.md`를 한 번에 출력하면 중간이 잘려서, 줄 범위로 나눠 읽으라고 `AGENTS.md`에 적었다.
 - **DB(Supabase) 구조 바꾸기와 Edge Function 배포**
   - 구조를 바꾸는 SQL은 `db/*.sql` 파일로 만들어 두고 사용자에게 보여 준다.
