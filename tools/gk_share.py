@@ -41,7 +41,7 @@ for key, label, nm in [('strat', "strat: { name: '스트랫'", '스트랫'), ('s
                        ('acoustic2', "acoustic2: { name: '통기타'", '통기타'), ('bass2', "bass2: { name: '베이스'", '베이스'),
                        ('superstrat', "superstrat: { name: '슈퍼스트랫'", '슈퍼스트랫'), ('superstrat2', "superstrat2: { name: '슈퍼스트랫'", '슈퍼스트랫'), ('acoustic', "acoustic: { name: '통기타'", '통기타'), ('bass', "bass: { name: '베이스'", '베이스'),
                        # 크리스마스 세트(2026-11-26)
-                       ('tele3', "tele3: { name: '텔레'", '텔레'), ('lespaul3', "lespaul3: { name: '레스폴'", '레스폴'), ('superstrat3', "superstrat3: { name: '슈퍼스트랫'", '슈퍼스트랫'), ('acoustic3', "acoustic3: { name: '통기타'", '통기타'), ('bass3', "bass3: { name: '베이스'", '베이스')]:
+                       ('tele3', "tele3: { name: '텔레'", '텔레'), ('lespaul3', "lespaul3: { name: '레스폴'", '레스폴'), ('lespaul4', "lespaul4: { name: '레스폴'", '레스폴'), ('superstrat3', "superstrat3: { name: '슈퍼스트랫'", '슈퍼스트랫'), ('acoustic3', "acoustic3: { name: '통기타'", '통기타'), ('bass3', "bass3: { name: '베이스'", '베이스')]:
     art, amax = art_info(label)
     FAMS[key] = dict(name=nm, set=set_name(label, nm), names=names_after(label), art=art, artMax=amax, sq=False)
 for key, glabel, flabel, nm in [('amp', "amp: { name: '앰프', art: 'amp'", "FAMS.amp = {", '앰프'), ('multi', "fx: { name: '멀티이펙터', art: 'fx'", "FAMS.multi = {", '멀티이펙터')]:
