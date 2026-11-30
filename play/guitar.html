@@ -566,6 +566,31 @@
     .go[disabled] { background: #c9cfcc; box-shadow: 0 5px 0 #a3aaa6; cursor: default; }
     .go.now { background: linear-gradient(#5fd08a, #2f9e5f); box-shadow: 0 5px 0 #1f6b44; }
     .lack { text-align: center; font-size: 12.5px; color: #b3261e; margin-top: 8px; }
+    /* 판 끝 카드 (2026-11-30 사용자: 판이 끝났을 때 '이제 어떻게 할래?' — 로그인 안 한 사람에겐 기록 지키기) — 무대 바로 아래, 막지 않는 카드 */
+    .endc { max-width: 460px; margin: 0 auto; padding: 14px 14px 12px; border-radius: 18px; background: #fff; border: 1.5px solid #dfe9e3; box-shadow: 0 6px 18px rgba(30, 70, 50, 0.08); }
+    .endc.in { animation: endIn .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+    @keyframes endIn { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+    .endc .eh { margin: 0 0 10px; text-align: center; font-size: 16px; font-weight: 900; color: #23402f; }
+    .endc .eh span { display: block; margin-top: 1px; font-size: 13px; font-weight: 700; color: #6f8478; }
+    .endc .ekeep { padding: 12px 12px 10px; border-radius: 14px; background: #fff7e3; border: 1.5px solid #f3d28a; text-align: center; }
+    .endc .et { margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 900; color: #6a4500; }
+    .endc .et i { color: #c98a00; }
+    .endc .es { margin: 6px 0 0; font-size: 13.5px; font-weight: 800; color: #3a2a10; word-break: keep-all; }
+    .endc .ew { margin: 4px 0 10px; font-size: 12.5px; line-height: 1.5; color: #8a6a2e; word-break: keep-all; }
+    .endc .ego { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #2f7d55; color: #fff; font-size: 15.5px; font-weight: 900; box-shadow: 0 3px 0 #1d5a3b; }
+    .endc .ego i { font-size: 16px; }
+    .endc .ego:active { transform: translateY(2px); box-shadow: 0 1px 0 #1d5a3b; }
+    .endc .eal { display: flex; justify-content: center; gap: 4px 18px; flex-wrap: wrap; margin-top: 8px; }
+    .endc .eal button { padding: 4px 2px; font-size: 13px; font-weight: 800; color: #8a6a2e; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .endc .erow { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 11px 12px; border-radius: 14px; background: #eef6f1; border: 1.5px solid #cfe3d7; text-align: left; color: #23402f; cursor: pointer; }
+    .endc .ekeep + .erow, .endc .eh + .erow { margin-top: 0; }
+    .endc .ekeep + .erow { margin-top: 10px; }
+    .endc .erow > i:first-child { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #2f7d55; color: #fff; font-size: 15px; }
+    .endc .erow span { flex: 1; min-width: 0; }
+    .endc .erow b { display: block; font-size: 14.5px; font-weight: 900; }
+    .endc .erow small { display: block; margin-top: 1px; font-size: 12px; font-weight: 700; color: #5f7a6a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .endc .erow > i:last-child { flex: none; color: #8fb09c; }
+    @media (prefers-reduced-motion: reduce) { .endc.in { animation: none; } }
     .maxed { text-align: center; padding: 14px; border-radius: 14px; background: linear-gradient(90deg, #fff1f1, #fff8e1, #eafff1, #eaf4ff, #f4eaff); font-weight: 800; }
     /* 무대 아래 검은 칸 (2026-11-13 사용자: 튜닝·팔기·버리기를 강화 아래로, 작업 박스 아래를 늘려서) */
     .stage.has-band { border-radius: 18px 18px 0 0; }
@@ -2144,6 +2169,10 @@ async function cloudSync() {
         if ((saveMade(S) <= START_GOLD && (S.st.tries | 0) <= 5) || (S.rk && srv.data && srv.data.rk === S.rk && saveMade(srv.data) >= saveMade(S))) { adopt(srv, uid, 'acct'); return; }
         askTest(srv, uid); return;
     }
+    // 판 끝 카드의 '기록 지키기'로 로그인했고 계정이 비어 있으면 묻지 않고 옮긴다 (2026-11-30 — 30분 안에 돌아왔을 때만)
+    const intent = Date.now() - (+mem.get(SAVE_INTENT, 0) || 0) < 30 * 60e3;
+    mem.set(SAVE_INTENT, 0);
+    if (intent && !srv) { linkUp(uid, 0); if (tab === 'bench' && !S.bench && !busy) renderBench(); return; }
     askWhich(srv, uid);                                                       // 로그인 없이 한 기록이 있다 → 고르기
 }
 // ---------- 로그아웃·계정 바꾸기 (2026-11-16 사용자: 로그아웃하고 다른 계정으로 바꿨는데 게임 진행이 그대로 남아 있었음) ----------
@@ -2704,6 +2733,7 @@ const LINES = {
 let busy = false, tuning = null, tab = 'bench', selId = '', wreck = null;
 // 컬렉션이 꽉 찼을 때 (2026-11-17): roomFull = 작업대 악기 종류('guitar'·'amp'·'multi'), pickId = 그때 누른 진열 악기(위에 [팔기][교체])
 let roomFull = '', pickId = '';   // wreck: 방금 부서진 기타(부서진 뒤 화면, 2026-11-17)
+let ended = null;   // 판 끝 카드(2026-11-30): 작업대 악기를 팔았거나 부서진 뒤 { k: 'sell'|'boom', f, lv, anim } — 악기를 찾거나 작업대에 악기가 오면·새로고침하면 없어진다
 // 골드는 숫자 그대로, 자리가 모자라면(무대 위에선 오른쪽 출석·소리와 닿으면, 골드 줄에선 줄이 넘치면) 만·억으로
 // 결과 가리기 (2026-11-17 사용자: '연속 성공 보상·선물이 결과가 나오기 전에 반영되잖아, 스포되잖아') — 강화·기타 찾기를 누른 순간 결과는
 //   저장되지만(새로고침으로 되돌리기 막기), 결과 연출이 나올 때까지 화면의 골드·조각·하케 숫자·도감 빨간 점·아래 검은 칸은 누르기 전 그대로
@@ -2797,13 +2827,13 @@ function renderBench() {
     updBar(); renderName();
     const g = S.bench, box = $('#bench'), em = $('#empty');
     em.hidden = !!(g || ghost);
-    if (g) wreck = null;
+    if (g) wreck = ended = null;
     em.classList.toggle('wreck', !em.hidden && !!wreck);
     if (!em.hidden) em.innerHTML = wreck ? wreckCard(wreck) : emptyCard();
     if (!em.hidden && wreck && wreck.anim) { wreck.anim = false; wreckAnim(em, wreck); }
     renderTable();
     renderSact();   // 빈 작업대('기타 키우기 / 기타 찾기')에는 강화·진열하기 단추가 없어야 한다 (2026-11-12 사용자)
-    if (!g) { box.innerHTML = ''; return; }   // 2026-11-13 사용자: "'시작'은 300G예요, 골드가 모자라면…" 설명은 뺌
+    if (!g) { box.innerHTML = ghost ? '' : endCard(); return; }   // 판이 끝났으면 무대 아래에 '다음엔 뭐 할까요?' (2026-11-30) · 2026-11-13 사용자: "'시작'은 300G예요, 골드가 모자라면…" 설명은 뺌
     let h = '';
     if (g.lv >= MAX) h += `<div class="maxed">🎸 최고 단계! 더는 강화할 수 없어요.<br><small>벽에 걸고 대표 기타로 배틀에 내보내요.</small></div>`;
     else {
@@ -3393,6 +3423,7 @@ async function enhance(p3) {   // p3: +3 강화 (2026-11-24 사용자 — 아래
             if (S.st.boom % 2 === 1) await new Promise(res => PLAY.interstitial(res, '악기가 부서진 뒤 전면 광고', 'boom'));
             // 2026-11-17 사용자: 바로 타이틀 화면으로 가지 말고, 부서진 화면에 조각 채운 것과 '기타 다시 찾기'를 남긴다
             wreck = { f: g.f, lv: g.lv, got: gotSh, made: caseMade, from: sh0, anim: true };   // from·anim: 처음 그릴 때 조각 막대가 from → from+got 으로 차오른다
+            ended = { k: 'boom', f: g.f, lv: g.lv, anim: true };   // 무대 아래 판 끝 카드 (2026-11-30)
             talk([['me', one(g.lv >= 10 ? LINES.bigSigh : LINES.sigh)]]);   // 2026-11-13 사용자: '나'의 신세한탄 (2026-11-15 다른 인물의 한마디는 지움)
         }
     }
@@ -3644,6 +3675,47 @@ function wreckAnim(em, w) {
     }, 350 + steps * dt + 950);
 }
 
+// ---------- 판 끝 카드 (2026-11-30 사용자) ----------
+// 기록(11-29 인스타 영상 뒤 새로 온 약 90명): 사람들이 나가는 때는 판이 끝나 작업대가 빈 순간(판 뒤 2.0% · 부서진 뒤 1.4% — 강화 성공 뒤 0.3%),
+//   악기를 찾은 사람의 66%가 로그인 안 함(인스타 앱 안 브라우저가 절반쯤 — 다른 브라우저로 열면 처음부터). 그래서 판이 끝나면 무대 바로 아래에
+//   '다음엔 뭐 할까요?' — [기록 지키기](로그인 안 한 사람) · [대표 기타로 배틀](오늘 아직 안 했으면). '악기 다시 찾기'는 무대 안 그대로.
+//   기록 지키기는 +7 이상을 팔았거나 부서졌을 때만, '나중에'를 누르면 그날(새벽 4시까지)은 안 보인다. 창으로 막지 않는다(카드)
+const INAPP = (() => {
+    const ua = navigator.userAgent || '', L = [[/Instagram/i, '인스타그램'], [/KAKAOTALK/i, '카카오톡'], [/NAVER\(inapp/i, '네이버'], [/FBAN|FBAV|FB_IAB/i, '페이스북'], [/Barcelona|Threads/i, '스레드'], [/Line\//i, '라인']];
+    const m = L.find(([r]) => r.test(ua)); return m ? m[1] : '';
+})();
+const SAVE_LATER = GKK('saveLater'), SAVE_INTENT = GKK('saveIntent'), SAVE_LV = 7;
+const saveAskOn = () => !!ended && ended.lv >= SAVE_LV && !acctId() && !PERSONA && mem.get(SAVE_LATER, '') !== today();
+function endCard() {
+    if (!ended || S.bench) return '';
+    const ask = saveAskOn(), r = rep(), bt = !!r && btDay().n === 0;
+    if (!ask && !bt) return '';
+    const anim = ended.anim; ended.anim = false;
+    const hung = S.wall.filter(Boolean).length + S.floor.length + S.store.length;
+    const sum = [`최고 +${S.st.best | 0}`, gf(Math.max(0, Math.floor(S.gold))), `도감 ${dexN()}칸`, hung ? `컬렉션 ${hung}대` : ''].filter(Boolean).join(' · ');
+    const where = INAPP ? `${INAPP} 앱을 닫거나 다른 브라우저로 열면 사라질 수 있어요` : '브라우저 기록을 지우거나 다른 기기로 열면 처음부터 다시 해야 해요';
+    let h = `<div class="endc${anim ? ' in' : ''}"><p class="eh">${ended.k === 'boom' ? '이번 판은 여기까지!' : '한 판 끝!'}<span>다음엔 뭐 할까요?</span></p>`;
+    if (ask) h += `<div class="ekeep"><p class="et"><i class="fas fa-shield-halved"></i>지금 기록 지키기</p>
+        <p class="es">${esc(sum)}</p>
+        <p class="ew">이 브라우저에만 저장돼 있어요 · ${where}</p>
+        <button type="button" class="ego" data-a="savego"><i class="fab fa-google"></i>구글로 기록 지키기</button>
+        <div class="eal"><button type="button" data-a="savemail">이메일로 할게요</button><button type="button" data-a="savelater">나중에</button></div></div>`;
+    if (bt) h += `<button type="button" class="erow" data-a="gobattle"><i class="fas fa-bolt"></i><span><b>대표 기타로 배틀 하러 가기</b><small>오늘 ${BT_DAY}번 남음 · +${r.lv} ${esc(gname(r))}</small></span><i class="fas fa-chevron-right"></i></button>`;
+    return h + '</div>';
+}
+// 기록 지키기: 구글은 바로 넘어가고(돌아오면 묻지 않고 계정에 옮김 — cloudSync 의 SAVE_INTENT), 이메일은 사이트 로그인 창
+async function saveGo(mail) {
+    const A = window.ahnssamAuth;
+    if (!A) { toast('로그인을 준비하는 중이에요 · 잠시 뒤 다시 눌러 주세요'); return; }
+    mem.set(SAVE_INTENT, Date.now());
+    if (mail || !A.supabase) { A.openSignup(); return; }   // 거의 처음 온 사람이라 회원가입 탭부터(위에 구글 단추도 있음)
+    try { logSend(true); } catch (e) {}
+    try {
+        const { error } = await A.supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + (location.search || ''), queryParams: { prompt: 'select_account' } } });
+        if (error) throw error;
+    } catch (e) { toast('구글로 넘어가지 못했어요 · 이메일로도 할 수 있어요'); A.openLogin(); }
+}
+
 // ---------- 광고 보고 되살리기 (2026-11-13 사용자: 파괴될 때 광고를 보면 부활) ----------
 // 구글 보상형 광고(H5 게임 광고 adBreak 'reward')가 준비됐을 때만 묻는다 — 승인 전·광고가 없으면 묻지 않고 예전처럼 파괴(PLAY.rewarded).
 // 광고 길이·건너뛰기는 구글이 정하고, 끝까지 봐야(adViewed) 되살아난다. 하루에 한 번만(rvToday, 2026-11-16 — 그 전엔 15분 쉬기).
@@ -3724,7 +3796,7 @@ async function findGuitar(first) {
         S.gold -= FIND_GOLD;
         updBar(); spendFx(S.gold + FIND_GOLD, S.gold);
     }
-    busy = true; talkClear(); wreck = null;
+    busy = true; talkClear(); wreck = ended = null;
     veil = { gold: S.gold, sh: S.shards, cs: S.cases };   // 결과 가리기 — 처음 보는 악기인지(도감 빨간 점)도 나타난 뒤에
     // 2026-11-19 사용자: 첫 악기는 기타만(게임 이름이 '기타 키우기'인데 첫 화면에 앰프가 나오면 어색 + 앰프·이펙터는 대표가 안 돼서 배틀도 못 함)
     if (first) S.gRun = 0;   // 첫 악기는 늘 기타(gRun 0 → 기타), 그다음 한 번 더 기타
@@ -3773,6 +3845,7 @@ async function sellBench() {
     const price = sellOf(g.lv), g0 = S.gold;
     gain(price); S.st.sold++; S.st.earned += price;
     ghost = g; S.bench = null; if (S.rep === g.id) S.rep = '';
+    ended = { k: 'sell', f: g.f, lv: g.lv, price, anim: true };   // 무대 아래 판 끝 카드 (2026-11-30)
     logEv('s', [g.id, g.f, g.lv, price, 'bench'], price);
     save(); renderSact(); $('#bench').innerHTML = '';   // 위 골드 숫자는 아직 그대로 — 악기가 날아간 뒤 촤라락 올라간다
     // 2026-11-17 사용자: '팔기 누르면 악기가 돈 쪽으로 날아가면서 페이드아웃, 돈 칸이 약간 커지면서 돈이 촤라라락 올라가게' —
@@ -5329,6 +5402,10 @@ $('#app').addEventListener('click', e => {
     else if (a === 'dexgtr') { dexClose(); dexMenuSet(!dexMenu); }   // 기타 드롭다운 열기·닫기
     else if (a === 'dex') dexZoom(b.dataset.f, +b.dataset.lv, b);   // 2026-11-13 사용자: 도감에서 모은 기타를 누르면 그 자리 근처에 두 배쯤
     else if (a === 'new') findGuitar(false);
+    else if (a === 'savego') saveGo(false);   // 판 끝 카드 (2026-11-30)
+    else if (a === 'savemail') saveGo(true);
+    else if (a === 'savelater') { mem.set(SAVE_LATER, today()); renderBench(); toast('알겠어요 · 위 메뉴의 로그인으로 언제든 기록을 지킬 수 있어요'); }
+    else if (a === 'gobattle') { talkClear(); setTab('battle'); }
     else if (a === 'nextg') { const g = S.bench; if (g && g.lv < MAX) toast(dexHas(giftFam(g.f), g.lv + 1) ? `다음 단계: +${g.lv + 1} ${gname({ ...g, lv: g.lv + 1 })}` : `다음 단계는 +${g.lv + 1} ??? — 강화해서 확인해 봐요`); }
     else if (a === 'giftfold') { giftFold = !giftFold; mem.set('gk.giftFold', giftFold); renderGauge(); }
     else if (a === 'luckinfo') { const g = S.bench; if (g) toast(luckOf(g) >= LUCK_MAX ? '행운 게이지 가득! 이번 강화는 반드시 성공해요' : `강화에 실패할 때마다 한 칸(성공하면 그대로). ${LUCK_MAX}칸이 차면 다음 강화는 반드시 성공 — ${LUCK_MAX - luckOf(g)}칸 남음`); }
@@ -5465,6 +5542,7 @@ addEventListener('ahnssam-auth-settled', e => {
     if (!(e.detail && e.detail.user) && cloud && cloud.uid && !loggingOut) { resetLocal('signed-out'); return; }
     adminUid = null; checkAdmin();   // 테스트 메뉴(운영 계정만)
     cloudSync();
+    if (tab === 'bench' && !S.bench && !busy) renderBench();   // 판 끝 카드의 '기록 지키기'는 로그인하면 사라진다
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && linked() && cloud.dirty) cloudPush(); });
 // 다른 기기에서 하다가 이 창으로 돌아오면 계정 것부터 확인한다 (2026-11-20) — 오래 열어 둔 창이 예전 기록으로 계정을 덮어쓰지 않게
