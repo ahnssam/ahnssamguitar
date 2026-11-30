@@ -62,7 +62,7 @@
 .sl-bar input[type=search]{height:34px;border:1px solid var(--line);border-radius:17px;padding:0 14px;width:230px;background:#fff}
 .sl-bar label.ck{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#555;cursor:pointer}
 .sl-bar .sp{flex:1}
-.sl-tw{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+.sl-tw{overflow-x:auto;scroll-margin-top:48px;background:#fff;border:1px solid var(--line);border-radius:12px}
 table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
 .sl th{text-align:left;font-size:12.5px;color:var(--sub);font-weight:500;padding:10px 12px;border-bottom:1px solid var(--line);background:#fafafa;white-space:nowrap}
 .sl th.r,.sl td.r{text-align:right}
@@ -387,7 +387,8 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
             return [o.order_id, o.guest_email, b.email, b.nickname, o.order_name, ...o.ids.map(sheetName)].some(v => String(v || '').toLowerCase().includes(q));
         });
         const paid = L.filter(o => o.status === 'paid'), rev = paid.reduce((s, o) => s + o.amount, 0), items = paid.reduce((s, o) => s + o.ids.length, 0);
-        const PER = 30, pages = Math.max(1, Math.ceil(L.length / PER));
+        // 한 쪽에 10건 (2026-12-01 사용자: '드래그로 쭉 내리게 하지 말고 페이지 단위로 한 페이지당 10개') — 예전 30건
+        const PER = 10, pages = Math.max(1, Math.ceil(L.length / PER));
         if (p.page > pages) p.page = pages;
         const rows = L.slice((p.page - 1) * PER, p.page * PER).map(o => {
             const b = BUY[o.user_id] || {}, adm = isAdminBuyer(o);
@@ -409,7 +410,16 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
                     ${o.fail_message ? `<br>실패 사유: ${esc(o.fail_message)}${o.fail_code ? ` (${esc(o.fail_code)})` : ''}` : ''}
                     ${o.ids.length > 1 ? `<br>악보별 매출(정가 비율): ${split(o).map(x => esc(sheetName(x.id)) + ' ' + won(x.rev)).join(' · ')}` : ''}</td></tr>` : '');
         }).join('');
-        const pager = pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button data-opage="${i + 1}"${i + 1 === p.page ? ' class="on"' : ''}>${i + 1}</button>`).join('')}</div>` : '';
+        // 쪽 단추는 악보 관리 목록과 같은 모양: 10쪽씩 묶어 보이고 ‹ › 로 앞뒤 묶음
+        let pager = '';
+        if (pages > 1) {
+            const g0 = Math.floor((p.page - 1) / 10) * 10 + 1, g1 = Math.min(pages, g0 + 9);
+            let nums = '';
+            for (let n = g0; n <= g1; n++) nums += `<button type="button" data-opage="${n}"${n === p.page ? ' class="on" aria-current="page"' : ''}>${n}</button>`;
+            pager = `<nav class="pager" aria-label="주문 목록 쪽"><button type="button" data-opage="${g0 - 1}"${g0 <= 1 ? ' disabled' : ''} aria-label="앞 쪽 묶음"><i class="fas fa-chevron-left"></i></button>${nums}`
+                + `<button type="button" data-opage="${g1 + 1}"${g1 >= pages ? ' disabled' : ''} aria-label="다음 쪽 묶음"><i class="fas fa-chevron-right"></i></button>`
+                + `<span class="info">${L.length}건 중 ${(p.page - 1) * PER + 1}~${Math.min(L.length, p.page * PER)}</span></nav>`;
+        }
         return `${ordersCal()}
             <div class="sl-bar"><span class="lbl">기간</span>${periodSeg('o', p)}</div>
             <div class="sl-bar">
@@ -641,7 +651,13 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
             else { o.status = 'paid'; oddPrev = oddSeen; }
             render(); return;
         }
-        const pg = e.target.closest('[data-opage]'); if (pg) { ST.o.page = +pg.dataset.opage; render(); return; }
+        const pg = e.target.closest('[data-opage]');
+        if (pg) {   // 쪽을 넘기면 목록 맨 위가 보이게
+            if (pg.disabled || pg.classList.contains('on')) return;
+            ST.o.page = +pg.dataset.opage; ST.o.open = null;
+            render().then(() => { const w = document.querySelector('#salesPane .sl-tw'); if (w && w.getBoundingClientRect().top < 70) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+            return;
+        }
         const su = e.target.closest('[data-sseg] [data-u]'); if (su) { Object.assign(ST.s, { unit: su.dataset.u, sel: null, ym: null, yy: null }); render(); return; }
         const sk = e.target.closest('[data-sk]'); if (sk) { Object.assign(ST.s, { sel: sk.dataset.sk, ym: null, yy: null }); render(); return; }
         // 미니 달력 — 앞뒤 달·해, 날짜(지나간 날만 단추), 연 단위의 달, '이날 주문 목록 보기'
