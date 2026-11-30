@@ -111,21 +111,24 @@ table.sl{width:100%;border-collapse:collapse;font-size:13.5px}
 .sl .share{display:flex;align-items:center;gap:6px;justify-content:flex-end}.sl .share .bar{width:70px;margin:0}.sl .share small{color:var(--sub);font-size:11.5px;min-width:34px;text-align:right}
 .catf{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 12px;border-radius:14px;background:#eaf5ee;color:var(--green);font-size:12.5px;font-weight:700;border:0;cursor:pointer}.catf i{font-size:11px}
 .sl-bar .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.sl-bar .seg::-webkit-scrollbar{display:none}
-.sl-calrow{display:grid;grid-template-columns:330px minmax(0,1fr);gap:12px;margin:12px 0 4px;align-items:start}
+.sl-calrow{display:grid;grid-template-columns:286px minmax(0,1fr);gap:10px 12px;margin:12px 0 4px;align-items:start}
+.sl-calrow.od{margin-top:18px;grid-template-rows:auto 1fr;grid-template-areas:"cal sum" "cal det";align-items:stretch}
+.sl-calrow.od>.cal{grid-area:cal}.sl-calrow.od>.sl-sum{grid-area:sum;margin:0}.sl-calrow.od>.cal-d{grid-area:det}
+.sl-calrow.od .sl-card{padding:11px 14px}.sl-calrow.od .sl-card b{font-size:19px}
 .sl-calrow.sc{margin:0 0 12px;align-items:stretch}.sl-calrow>.sl-chart{margin:0;display:flex;flex-direction:column}.sl-calrow>.sl-chart svg{margin:auto 0}
-.cal{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 12px 10px;min-width:0}
-.cal-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.cal-h b{flex:1;text-align:center;font-size:15px;font-weight:800}
-.cal-h button{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#555;cursor:pointer;font-size:12px}
+.cal{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 10px 9px;min-width:0}
+.cal-h{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.cal-h b{flex:1;text-align:center;font-size:14px;font-weight:800}
+.cal-h button{width:26px;height:26px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#555;cursor:pointer;font-size:12px}
 .cal-h button:hover:not(:disabled){border-color:var(--green);color:var(--green)}.cal-h button:disabled{opacity:.3;cursor:default}
-.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
-.cal-g .wd{font-size:11.5px;color:var(--sub);text-align:center;padding-bottom:2px}.cal-g .wd.sat{color:#3b6fb6}.cal-g .wd.sun{color:#d94141}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.cal-g .wd{font-size:11px;color:var(--sub);text-align:center;padding-bottom:2px}.cal-g .wd.sat{color:#3b6fb6}.cal-g .wd.sun{color:#d94141}
 .cal-y{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .cd,.cm{border:0;border-radius:8px;background:none;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1.2;min-width:0}
-.cd{height:42px}.cm{height:62px}
+.cd{height:33px}.cm{height:50px}
 button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e7f2eb}
-.cd b,.cm b{font-size:13px;font-weight:600}
-.cd small,.cm small{font-size:10px;font-weight:800;color:var(--green);white-space:nowrap;letter-spacing:-.3px}
+.cd b,.cm b{font-size:12.5px;font-weight:600}
+.cd small,.cm small{font-size:9.5px;font-weight:800;color:var(--green);white-space:nowrap;letter-spacing:-.3px}
 .cd.sat b{color:#3b6fb6}.cd.sun b{color:#d94141}
 .cd.has,.cm.has{background:#f0f7f2}
 .cd.out{opacity:.4}
@@ -133,13 +136,14 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
 .cd.tod,.cm.tod{box-shadow:inset 0 0 0 1.5px var(--green)}
 .cd.rng,.cm.rng{background:#bddfc9}.cd.rng.out{opacity:.65}.cd.fut.rng,.cm.fut.rng{background:#ebf5ee}.cd.fut.rng b,.cm.fut.rng b{color:#b5c9bc}
 .cd.sel,.cm.sel{background:var(--green)}.cd.sel b,.cd.sel small{color:#fff}
-.cal-f{display:flex;align-items:baseline;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid #f0f0f0;font-size:12.5px;color:var(--sub)}
-.cal-f b{margin-left:auto;color:var(--ink);font-size:15px;font-weight:900;white-space:nowrap}.cal-f span{white-space:nowrap}
-.cal-tip{font-size:11.5px;color:#a0a0a0;margin-top:4px}
-.cal-d h4{display:flex;align-items:center;gap:8px}.cal-d .tg{margin:0}
-.cal-d .cal-big{margin:0 0 8px}.cal-d .cal-big b{display:block;font-size:26px;font-weight:900;color:var(--green);line-height:1.25}.cal-d .cal-big span{font-size:12.5px;color:var(--sub)}
-.cal-d .cal-go{margin-top:10px}
-@media (max-width:760px){.sl-calrow,.sl-calrow.sc{grid-template-columns:minmax(0,1fr)}table.sl{min-width:660px}.mtabs button{padding:10px 11px 9px;font-size:14px}.sl-sum{grid-template-columns:1fr 1fr}.sl-two{grid-template-columns:1fr}.sl-bar input[type=search]{width:100%}.sl-card b{font-size:18px}}`;
+.cal-f{display:flex;align-items:baseline;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid #f0f0f0;font-size:12px;color:var(--sub)}
+.cal-f b{margin-left:auto;color:var(--ink);font-size:14px;font-weight:900;white-space:nowrap}.cal-f span{white-space:nowrap}
+.cal-tip{font-size:11px;color:#a0a0a0;margin-top:3px}
+.cal-d{padding:12px 16px}.cal-d h4{display:flex;align-items:center;gap:8px;margin-bottom:4px}.cal-d .tg{margin:0}
+.cal-d .cal-go{margin-left:auto;padding:5px 11px;font-size:12.5px;font-weight:700}
+.cal-d .cal-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px}.cal-d .cal-big b{font-size:24px;font-weight:900;color:var(--green);line-height:1.3}.cal-d .cal-big span{font-size:12.5px;color:var(--sub)}
+.cal-d .sl-rk{padding:5px 0}.cal-more{font-size:12px;color:var(--sub);padding-top:5px}
+@media (max-width:760px){.sl-calrow,.sl-calrow.sc{grid-template-columns:minmax(0,1fr)}.sl-calrow.od{grid-template-rows:auto;grid-template-areas:"sum" "cal" "det"}table.sl{min-width:660px}.mtabs button{padding:10px 11px 9px;font-size:14px}.sl-sum{grid-template-columns:1fr 1fr}.sl-two{grid-template-columns:1fr}.sl-bar input[type=search]{width:100%}.sl-card b{font-size:18px}}`;
         document.head.appendChild(st);
     }
 
@@ -330,18 +334,16 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
         const ym = c.ym, mo = Object.keys(D).filter(k => k.slice(0, 7) === ym).reduce((a, k) => [a[0] + D[k].rev, a[1] + D[k].n], [0, 0]);
         const cal = `<div class="cal">${calHead('o', `${ym.slice(0, 4)}년 ${+ym.slice(5)}월`, ym > min, ym < max, '달')}
             ${monthGrid(ym, D, k => k === c.sel ? ' sel' : '')}
-            <div class="cal-f"><span>${+ym.slice(5)}월 합계</span><b>${won(mo[0])}</b><span>결제 ${mo[1]}건</span></div>
-            <p class="cal-tip">지나간 날짜를 누르면 그날 번 돈이 보여요</p></div>`;
+            <div class="cal-f"><span>${+ym.slice(5)}월 합계</span><b>${won(mo[0])}</b><span>결제 ${mo[1]}건</span></div></div>`;
         const x = D[c.sel], L = x ? x.L : [], per = {};
         L.forEach(o => split(o).forEach(s => { (per[s.id] = per[s.id] || { n: 0, rev: 0 }); per[s.id].n++; per[s.id].rev += s.rev; }));
         const top = Object.entries(per).sort((a, b) => b[1].rev - a[1].rev || b[1].n - a[1].n);
         const mem = L.filter(o => o.user_id).length, items = L.reduce((s, o) => s + o.ids.length, 0);
-        const det = `<div class="sl-box cal-d"><h4>${c.sel.slice(0, 4) !== t.slice(0, 4) ? c.sel.slice(0, 4) + '년 ' : ''}${esc(blabel(c.sel, 'day'))}${c.sel === t ? '<span class="tg paid">오늘</span>' : ''}</h4>
+        const det = `<div class="sl-box cal-d"><h4>${c.sel.slice(0, 4) !== t.slice(0, 4) ? c.sel.slice(0, 4) + '년 ' : ''}${esc(blabel(c.sel, 'day'))}${c.sel === t ? '<span class="tg paid">오늘</span>' : ''}${x ? `<button type="button" class="btn cal-go" data-cgo="${c.sel}">이날 주문 보기 <i class="fas fa-arrow-down"></i></button>` : ''}</h4>
             <div class="cal-big"><b>${won(x ? x.rev : 0)}</b><span>${x ? `결제 ${x.n}건 · 악보 ${items}개 · 회원 ${mem} / 비회원 ${x.n - mem}` : '이날은 판매가 없어요'}</span></div>
-            ${top.slice(0, 8).map(([id, v], i) => `<div class="sl-rk"><span class="n">${i + 1}</span><span class="t">${esc(sheetName(id))}<small>${esc(styleOf(id)[0])}</small></span><span class="v">${won(v.rev)}<small>${v.n}개</small></span></div>`).join('')}
-            ${top.length > 8 ? `<p class="sl-note">외 ${top.length - 8}곡</p>` : ''}
-            ${x ? `<button type="button" class="btn cal-go" data-cgo="${c.sel}">이날 주문 목록 보기 <i class="fas fa-arrow-down"></i></button>` : ''}</div>`;
-        return `<div class="sl-calrow">${cal}${det}</div>`;
+            ${top.slice(0, 5).map(([id, v], i) => `<div class="sl-rk"><span class="n">${i + 1}</span><span class="t">${esc(sheetName(id))}<small>${esc(styleOf(id)[0])}</small></span><span class="v">${won(v.rev)}<small>${v.n}개</small></span></div>`).join('')}
+            ${top.length > 5 ? `<p class="cal-more">외 ${top.length - 5}곡</p>` : ''}</div>`;
+        return `<div class="sl-calrow od">${cal}${summary()}${det}</div>`;   // 요약 카드는 달력 오른쪽 위 (2026-12-01 사용자: 빈 공간이 너무 생김)
     }
     // 정산 관리: 고른 칸(단위별 bkey) → 날짜 [처음, 끝]
     function selRange(u, k) {
@@ -350,10 +352,10 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
         if (u === 'month') return [k + '-01', lastDay(k)];
         return [k + '-01-01', k + '-12-31'];
     }
-    const CAL_TIP = { day: '날짜를 누르면 그날을 골라요', week: '날짜를 누르면 그 주(월~일)를 골라요', month: '날짜를 누르면 그 달을 골라요', year: '달을 누르면 그 달을 월 단위로 봐요' };
+    const CAL_TIP = { day: '날짜를 누르면 그날로 — 막대·표도 같이', week: '날짜를 누르면 그 주(월~일)로 — 막대·표도 같이', month: '날짜를 누르면 그 달로 — 막대·표도 같이', year: '달을 누르면 월 단위로 그 달을 봐요' };
     function settleCal(P, S) {
         const p = ST.s, u = p.unit, t = today(), min = firstYm(P), foot = `<div class="cal-f"><span>${esc(blabel(S.k, u))}</span><b>${won(S.rev)}</b><span>결제 ${S.n}건</span></div>
-            <p class="cal-tip">${CAL_TIP[u]} · 막대·표도 같이 바뀌어요</p>`;
+            <p class="cal-tip">${CAL_TIP[u]}</p>`;
         if (u === 'year') {
             const M = {};
             P.forEach(o => { const k = o.pday.slice(0, 7), x = M[k] || (M[k] = { rev: 0, n: 0 }); x.rev += o.amount; x.n++; });
@@ -408,7 +410,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
                     ${o.ids.length > 1 ? `<br>악보별 매출(정가 비율): ${split(o).map(x => esc(sheetName(x.id)) + ' ' + won(x.rev)).join(' · ')}` : ''}</td></tr>` : '');
         }).join('');
         const pager = pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button data-opage="${i + 1}"${i + 1 === p.page ? ' class="on"' : ''}>${i + 1}</button>`).join('')}</div>` : '';
-        return `${summary()}${ordersCal()}
+        return `${ordersCal()}
             <div class="sl-bar"><span class="lbl">기간</span>${periodSeg('o', p)}</div>
             <div class="sl-bar">
                 <div class="seg" data-oseg="status">${[['paid', `결제 완료 ${cnt.paid}`], ...(p.odd ? [['pending', `결제 대기 ${cnt.pending}`], ['failed', `실패·취소 ${cnt.failed}`]] : [])].map(([k, n]) => `<button data-v="${k}"${(p.odd ? p.status : 'paid') === k ? ' class="on"' : ''}>${n}</button>`).join('')}</div>
@@ -466,7 +468,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
         // 막대 그래프 (왼쪽 = 예전, 오른쪽 = 지금)
         // 높이는 옆 미니 달력에 맞춤 (2026-12-01)
         // 주 단위는 막대 아래 날짜를 두 줄로 '11/23' / '~11/29' (2026-11-26 사용자: 표처럼 시작~끝이 보이게) — 그만큼 아래 칸을 넓힌다
-        const wk = u === 'week', W = 760, H = wk ? 300 : 286, pad = wk ? 36 : 22, bw = (W - 8) / R.length, show = R.length <= 13 ? 1 : R.length <= 31 ? 3 : 4;
+        const wk = u === 'week', W = 760, H = wk ? 264 : 250, pad = wk ? 36 : 22, bw = (W - 8) / R.length, show = R.length <= 13 ? 1 : R.length <= 31 ? 3 : 4;
         const bars = R.map((r, i) => {
             const h = Math.round((H - pad - 18) * r.rev / max), x = 4 + i * bw, sel = r.k === p.sel, w = Math.min(bw * 0.68, 64);
             return `<g data-sk="${esc(r.k)}" style="cursor:pointer"><title>${esc(blabel(r.k, u))} · ${won(r.rev)} · 결제 ${r.n}건</title>
