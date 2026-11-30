@@ -19,7 +19,7 @@
   - `.env`, API 키, 비밀번호, 대용량 영상·음원, **판매용 PDF**는 커밋하지 않는다. 그런 파일이 보이면 `.gitignore`에 넣을지 먼저 묻는다.
   - pull·push 충돌은 임의로 덮어쓰지 않는다. 무엇이 겹쳤는지 설명하고 묻는다.
   - force push, 브랜치 삭제, 기록 되돌리기는 반드시 먼저 묻는다.
-- **Codex 연동** (2026-11-30 사용자 '코덱스 연동해'): Orca에서 코덱스 작업자를 띄워 일을 나눌 수 있다(`orca orchestration worker-start --agent codex`, 이 맥의 코덱스 로그인·Orca 코덱스 계정 그대로). 코덱스는 `CLAUDE.md` 대신 `AGENTS.md`를 읽으니, 거기에 '`CLAUDE.md`를 나눠서 끝까지 읽고 따를 것'과 꼭 지킬 규칙 몇 줄을 적어 두었다. 이 파일의 1절 규칙을 바꾸면 `AGENTS.md`의 요약도 같이 고친다.
+- **Codex 연동** (2026-11-30 사용자 '코덱스 연동해'): Orca에서 코덱스 작업자를 띄워 일을 나눌 수 있다(`orca orchestration worker-start --agent codex`, 이 맥의 코덱스 로그인·Orca 코덱스 계정 그대로). 코덱스는 `CLAUDE.md` 대신 `AGENTS.md`를 읽으니, 거기엔 '`CLAUDE.md`를 나눠서 끝까지 읽고 따를 것'만 적는다(규칙을 옮겨 적지 않음 — 같은 날 사용자 '그냥 claude.md 읽으라고 시켜'). 전역 `~/.codex/AGENTS.md`도 '`~/.claude/CLAUDE.md`와 그 폴더의 `CLAUDE.md`를 읽고 따를 것'만.
   - 같은 날 읽기만 하는 시험 작업으로 확인: `AGENTS.md`가 시작할 때 지침으로 들어가고, 한글 경로 읽기·명령 실행 모두 됨. 다만 `CLAUDE.md`를 한 번에 출력하면 중간이 잘려서, 줄 범위로 나눠 읽으라고 `AGENTS.md`에 적었다.
 - **DB(Supabase) 구조 바꾸기와 Edge Function 배포**
   - 구조를 바꾸는 SQL은 `db/*.sql` 파일로 만들어 두고 사용자에게 보여 준다.
