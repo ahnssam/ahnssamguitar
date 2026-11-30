@@ -2,7 +2,8 @@
 --   (2026-11-30 사용자: 크리스마스 다음 테마 '범죄' — docs/기타키우기_범죄세트_개요.md, 그림은 Orca 옆 탭의 코덱스가 그림)
 --   기타·베이스(strat4·tele4·lespaul4·superstrat4·acoustic4·bass4)는 'fam'(대표 기타)과 'top_fam'(최고 무기) 목록 둘 다에,
 --   앰프·이펙터(amp4·multi4·pedal3)는 대표가 될 수 없어서 'fam' 목록에만 더한다.
---   적용 전(지금): 게임(guitar.html 의 srv)이 새 세트를 1세트 이름(strat 등)으로 올려서, 다른 사람 화면(오늘의 상대·랭킹)엔 그 악기 1세트 그림으로 보인다.
+--   2026-12-01 적용함(사용자 "적용해줘"). 적용 전에 서버 함수가 db/play_guitar_fam_xmas.sql 과 글자까지 같은 것(md5) 확인, 적용 뒤 서버 = 이 파일.
+--   그 전엔 게임(guitar.html 의 syncMe)이 'bad_fam' 을 받으면 1세트 이름(strat 등)으로 다시 올렸다 — 다른 사람 화면엔 1세트 그림.
 alter table public.play_guitar_players drop constraint if exists play_guitar_players_fam_check;
 alter table public.play_guitar_players add constraint play_guitar_players_fam_check
     check (fam in ('strat', 'strat2', 'strat3', 'tele', 'tele2', 'tele3', 'lespaul', 'lespaul2', 'lespaul3', 'superstrat', 'superstrat2', 'superstrat3', 'acoustic', 'acoustic2', 'acoustic3', 'bass', 'bass2', 'bass3', 'strat4', 'tele4', 'lespaul4', 'superstrat4', 'acoustic4', 'bass4', 'amp', 'multi', 'amp2', 'multi2', 'pedal', 'amp3', 'multi3', 'pedal2', 'amp4', 'multi4', 'pedal3'));
