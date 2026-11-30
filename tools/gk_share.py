@@ -49,7 +49,7 @@ for key, glabel, flabel, nm in [('amp', "amp: { name: '앰프', art: 'amp'", "FA
     m = re.search(r"FAMS\.%s\.dexName = '([^']*)'" % key, src)   # 2026-11-19 1세트에도 세트 이름(2세트가 생겨서)
     FAMS[key] = dict(name=nm, set=m.group(1) if m else nm, names=names_after(glabel), art=art, artMax=amax, sq=True)
 # 앰프·이펙터 2세트(2026-11-19): 증기기관 앰프 · 오락실 멀티이펙터 · 오락실 페달 — FAMS.<계열> = { ... names: [ ... ] } 한 덩어리
-for key, nm in [('amp2', '앰프'), ('multi2', '멀티이펙터'), ('pedal', '페달'), ('amp3', '앰프'), ('multi3', '멀티이펙터'), ('pedal2', '페달'), ('multi4', '멀티이펙터'), ('pedal3', '페달')]:   # 3세트(크리스마스)는 2026-11-26
+for key, nm in [('amp2', '앰프'), ('multi2', '멀티이펙터'), ('pedal', '페달'), ('amp3', '앰프'), ('multi3', '멀티이펙터'), ('pedal2', '페달'), ('multi4', '멀티이펙터'), ('pedal3', '페달'), ('amp4', '앰프')]:   # 3세트(크리스마스)는 2026-11-26
     label = f'FAMS.{key} = {{'
     art, amax = art_info(label)
     FAMS[key] = dict(name=nm, set=set_name(label, nm), names=names_after(label), art=art, artMax=amax, sq=True)
