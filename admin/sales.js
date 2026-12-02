@@ -22,7 +22,8 @@
     const kday = t => new Date(Date.parse(t) + KST).toISOString().slice(0, 10);
     const today = () => new Date(Date.now() + KST).toISOString().slice(0, 10);
     const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-    const monday = d => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
+    // 한 주 = 일요일 ~ 토요일 (2026-12-02 사용자: 달력을 '일 월 화 수 …'로 — 예전엔 월~일)
+    const weekStart = d => addDays(d, -new Date(d + 'T00:00:00Z').getUTCDay());
     const WD = ['일', '월', '화', '수', '목', '금', '토'];
     const mmdd = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
     const store = { get(k, v) { try { const x = localStorage.getItem('admin.' + k); return x == null ? v : JSON.parse(x); } catch (e) { return v; } },
@@ -273,19 +274,19 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
 
     // ---------- 맨 위 요약 (모든 판매 탭) ----------
     function summary() {
-        const P = paidOf(false), t = today(), m1 = t.slice(0, 8) + '01', w1 = monday(t);
+        const P = paidOf(false), t = today(), m1 = t.slice(0, 8) + '01', w1 = weekStart(t);
         const lm = addDays(m1, -1), lm1 = lm.slice(0, 8) + '01';
         const sumIn = (a, b) => { const L = P.filter(o => o.pday >= a && o.pday <= b); return [L.reduce((s, o) => s + o.amount, 0), L.length]; };
         const card = (label, [v, n], hi) => `<div class="sl-card${hi ? ' hi' : ''}"><small>${label}</small><b>${won(v)}</b><em>결제 ${n}건</em></div>`;
-        return `<div class="sl-sum">${card('오늘', sumIn(t, t))}${card('이번 주 <em>(월~)</em>', sumIn(w1, t))}${card(`이번 달 <em>(${+t.slice(5, 7)}월)</em>`, sumIn(m1, t), true)}${card(`지난달 <em>(${+lm.slice(5, 7)}월)</em>`, sumIn(lm1, lm))}</div>`;
+        return `<div class="sl-sum">${card('오늘', sumIn(t, t))}${card('이번 주 <em>(일~)</em>', sumIn(w1, t))}${card(`이번 달 <em>(${+t.slice(5, 7)}월)</em>`, sumIn(m1, t), true)}${card(`지난달 <em>(${+lm.slice(5, 7)}월)</em>`, sumIn(lm1, lm))}</div>`;
     }
 
     // ---------- 미니 달력 (2026-12-01 사용자) ----------
     // "미니 캘린더 — 오늘 말고 다른 날짜도 누르면 그날 얼마 벌었는지. 지나간 날짜는 누를 수 있고 아직 안 온 날짜는 못 누르게"
     // + "정산 관리에도 — 단위(일·주·월·연)를 누르면 달력에 그날·그 주·그 달이 하이라이트".
-    //   주 단위(월~일)가 달력 한 줄이 되게 월요일부터 그리고, 앞뒤 달 날짜도 흐리게 채운다. 연 단위는 열두 달 칸.
+    //   주 단위(일~토)가 달력 한 줄이 되게 일요일부터 그리고(2026-12-02 — 그 전엔 월요일부터), 앞뒤 달 날짜도 흐리게 채운다. 연 단위는 열두 달 칸.
     //   주문 관리 = 날을 골라 옆에 그날 매출 · 정산 관리 = 고른 기간(막대·표와 같이)을 칠함.
-    const WDM = ['월', '화', '수', '목', '금', '토', '일'];
+    const WDM = ['일', '월', '화', '수', '목', '금', '토'];
     const shortWon = n => n >= 10000 ? (Math.round(n / 1000) / 10) + '만' : num(n);
     const lastDay = ym => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).toISOString().slice(0, 10);
     const addMonths = (ym, n) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
@@ -301,12 +302,12 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
         <b>${label}</b>
         <button type="button" data-cnav="${key}" data-step="1"${nextOk ? '' : ' disabled'} aria-label="다음 ${what}"><i class="fas fa-chevron-right"></i></button></div>`;
     function monthGrid(ym, D, mark) {
-        const t = today(), d1 = ym + '-01', lead = (new Date(d1 + 'T00:00:00Z').getUTCDay() + 6) % 7, n = +lastDay(ym).slice(8);
+        const t = today(), d1 = ym + '-01', lead = new Date(d1 + 'T00:00:00Z').getUTCDay(), n = +lastDay(ym).slice(8);
         const start = addDays(d1, -lead), cells = Math.ceil((lead + n) / 7) * 7;
-        let h = WDM.map((w, i) => `<span class="wd${i === 5 ? ' sat' : i === 6 ? ' sun' : ''}">${w}</span>`).join('');
+        let h = WDM.map((w, i) => `<span class="wd${i === 6 ? ' sat' : i === 0 ? ' sun' : ''}">${w}</span>`).join('');
         for (let i = 0; i < cells; i++) {
             const k = addDays(start, i), x = D[k], fut = k > t, wd = i % 7;
-            const c = 'cd' + (k.slice(0, 7) !== ym ? ' out' : '') + (k === t ? ' tod' : '') + (wd === 5 ? ' sat' : wd === 6 ? ' sun' : '')
+            const c = 'cd' + (k.slice(0, 7) !== ym ? ' out' : '') + (k === t ? ' tod' : '') + (wd === 6 ? ' sat' : wd === 0 ? ' sun' : '')
                 + (fut ? ' fut' : x ? ' has' : '') + mark(k);   // 아직 안 온 날도 고른 기간이면 옅게 칠함(누를 수는 없음)
             const inner = `<b>${+k.slice(8)}</b>${x ? `<small>${shortWon(x.rev)}</small>` : ''}`;
             h += fut ? `<span class="${c}" aria-disabled="true" title="아직 안 온 날">${inner}</span>`
@@ -352,7 +353,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
         if (u === 'month') return [k + '-01', lastDay(k)];
         return [k + '-01-01', k + '-12-31'];
     }
-    const CAL_TIP = { day: '날짜를 누르면 그날로 — 막대·표도 같이', week: '날짜를 누르면 그 주(월~일)로 — 막대·표도 같이', month: '날짜를 누르면 그 달로 — 막대·표도 같이', year: '달을 누르면 월 단위로 그 달을 봐요' };
+    const CAL_TIP = { day: '날짜를 누르면 그날로 — 막대·표도 같이', week: '날짜를 누르면 그 주(일~토)로 — 막대·표도 같이', month: '날짜를 누르면 그 달로 — 막대·표도 같이', year: '달을 누르면 월 단위로 그 달을 봐요' };
     function settleCal(P, S) {
         const p = ST.s, u = p.unit, t = today(), min = firstYm(P), foot = `<div class="cal-f"><span>${esc(blabel(S.k, u))}</span><b>${won(S.rev)}</b><span>결제 ${S.n}건</span></div>
             <p class="cal-tip">${CAL_TIP[u]}</p>`;
@@ -438,7 +439,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
 
     // ---------- 정산 관리 ----------
     const UNITS = [['day', '일'], ['week', '주'], ['month', '월'], ['year', '연']];
-    const bkey = (d, u) => u === 'day' ? d : u === 'week' ? monday(d) : u === 'month' ? d.slice(0, 7) : d.slice(0, 4);
+    const bkey = (d, u) => u === 'day' ? d : u === 'week' ? weekStart(d) : u === 'month' ? d.slice(0, 7) : d.slice(0, 4);
     function blabel(k, u, short) {
         if (u === 'day') return short ? mmdd(k) : `${+k.slice(5, 7)}월 ${+k.slice(8, 10)}일 (${WD[new Date(k + 'T00:00:00Z').getUTCDay()]})`;
         if (u === 'week') return short ? mmdd(k) : `${mmdd(k)} ~ ${mmdd(addDays(k, 6))}`;
@@ -448,7 +449,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
     function buckets(u, P) {
         const t = today(), first = P.length ? P.reduce((m, o) => o.pday < m ? o.pday : m, t) : t, out = [];
         if (u === 'day') for (let i = 30; i >= 0; i--) out.push(addDays(t, -i));
-        else if (u === 'week') for (let i = 12; i >= 0; i--) out.push(monday(addDays(t, -7 * i)));
+        else if (u === 'week') for (let i = 12; i >= 0; i--) out.push(weekStart(addDays(t, -7 * i)));
         else if (u === 'month') {
             let y = +first.slice(0, 4), m = +first.slice(5, 7);
             const ty = +t.slice(0, 4), tm = +t.slice(5, 7);
