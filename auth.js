@@ -953,7 +953,7 @@ nav.scrolled .auth-btn:hover {
                     email, password,
                     options: {
                         data: { nickname },
-                        emailRedirectTo: window.location.origin + window.location.pathname
+                        emailRedirectTo: pageUrl(false)
                     }
                 });
                 if (error) { setMsg(humanError(error), 'error'); return; }
@@ -976,14 +976,20 @@ nav.scrolled .auth-btn:hover {
         }
     }
 
+    // 로그인·메일 링크로 돌아올 주소. 페이지가 진짜 주소를 알려 주면(window.ahnssamPageUrl) 그걸 쓴다 —
+    //   악보 상세는 주소창을 짧은 공유 주소 /t/<id8> 로 바꿔 두지만(2026-12-02), 돌아올 땐 tab-detail.html?id=… 로 와야
+    //   로그인 토큰이 그대로 남는다(/t/ 페이지는 넘겨줄 때 ?code 를 떨어뜨림).
+    function pageUrl(withSearch) {
+        try { const u = window.ahnssamPageUrl && window.ahnssamPageUrl(); if (u) return u; } catch (e) {}
+        return window.location.origin + window.location.pathname + (withSearch ? (window.location.search || '') : '');
+    }
+
     async function oauth(provider) {
         clearMsg();
         // Preserve the current page + query string so the user lands back on
         // exactly the same tool / view after the OAuth round-trip.
         // e.g. /tools.html?tool=scales — keeps "스케일" panel active on return.
-        const redirectTo = window.location.origin +
-                           window.location.pathname +
-                           (window.location.search || '');
+        const redirectTo = pageUrl(true);
         debugLog('oauth(' + provider + ') redirectTo=' + redirectTo);
         // 구글로 넘어가기 전에 창이 넣은 기록 칸을 뺀다(창은 그대로 보임). 안 빼면 돌아온 뒤
         // 뒤로 가기를 할 때 같은 페이지가 한 번 더 나온다.
@@ -1026,9 +1032,7 @@ nav.scrolled .auth-btn:hover {
         }
         try {
             const { error } = await sb.auth.resetPasswordForEmail(email, {
-                redirectTo: window.location.origin +
-                            window.location.pathname +
-                            (window.location.search || '')
+                redirectTo: pageUrl(true)
             });
             if (error) { setMsg(humanError(error), 'error'); return; }
             setMsg('비밀번호 재설정 링크를 메일로 보냈어요.', 'success');
