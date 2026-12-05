@@ -113,8 +113,8 @@
                 <small>작게 하면 카메라가 뒤로 물러나서 길이 더 많이 보여요. 왼쪽 끝이 가장 작고 오른쪽 끝이 처음 만들었을 때 크기예요.</small>
             </div>
             <div class="r"><b>놀이 시간</b>
-                <select id="limit"><option value="0">끝없이</option><option value="5">5분</option><option value="10">10분</option><option value="15">15분</option><option value="20">20분</option></select>
-                <small>시간이 다 되면 밤이 되고 자동차가 코 자요. 눌러도 달리지 않아요.</small>
+                <select id="limit"><option value="0">끝없이</option><option value="5">5분</option><option value="10">10분</option><option value="15">15분</option><option value="20">20분</option><option value="30">30분</option></select>
+                <small>시간이 다 되면 밤이 되고 "자동차들이 자러 갈 시간이 되었어요. 다음에 또 만나요!" 안내가 나와요(읽어 주기도). 그 뒤로는 눌러도 달리지 않아요.</small>
             </div>
             <div class="r"><b>끄는 법</b>
                 <span><kbd>ESC</kbd>를 <b>연속으로 세 번</b> · 휴대폰·태블릿은 <b>뒤로 가기 세 번</b></span>
@@ -776,7 +776,7 @@ function frame(ts) {
     if (!W) return;
     const c = car();
     // --- 움직임 ---
-    if (playing && !sleeping) { playT += dt; if (opt.limit && playT > opt.limit * 60) { sleeping = true; banner = { s: '코~ 잘 시간', sub: '자동차도 쿨쿨', t: 0, life: 5 }; } }
+    if (playing && !sleeping) { playT += dt; if (opt.limit && playT > opt.limit * 60) { sleeping = true; banner = { s: '잘 자요~', sub: ['자동차들이 자러 갈 시간이 되었어요.', '다음에 또 만나요!'], t: 0, life: Infinity, stay: true }; speak('자동차들이 자러 갈 시간이 되었어요. 다음에 또 만나요!'); } }
     if (!playing) speed += (MAXV * 0.2 - speed) * Math.min(1, dt * 2);       // 시작 전: 천천히 구경
     else if (sleeping) speed *= Math.exp(-2.4 * dt);
     else speed *= Math.exp(-0.62 * dt);
@@ -965,14 +965,16 @@ function frame(ts) {
     if (banner) {
         banner.t += dt; if (banner.t > banner.life) banner = banner.next || null; else {
             const k = banner.t / banner.life, sc = backOut(Math.min(1, banner.t / 0.35)), fs = clamp(W * (banner.en ? 0.085 : 0.1), 40, 130);
-            g.save(); g.translate(W / 2, HY * 0.6); g.scale(sc, sc); g.globalAlpha = k < 0.8 ? 1 : 1 - (k - 0.8) / 0.2;
+            g.save(); g.translate(W / 2, HY * 0.6); g.scale(sc, sc); g.globalAlpha = banner.stay || k < 0.8 ? 1 : 1 - (k - 0.8) / 0.2;
             g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
             g.font = `900 ${fs}px "Noto Sans KR", sans-serif`; g.lineWidth = fs * 0.2; g.strokeStyle = banner.en ? '#2f6fb0' : '#ff7a2f'; g.fillStyle = '#fff';
             const tw = g.measureText(banner.s).width + fs * 0.2; if (tw > W * 0.94) g.scale(W * 0.94 / tw, W * 0.94 / tw);      // 긴 이름(Double-decker bus!)은 좁은 폰에서 줄여서
             g.strokeText(banner.s, 0, 0); g.fillText(banner.s, 0, 0);
             if (banner.sub) {
                 g.font = `900 ${fs * 0.42}px "Noto Sans KR", sans-serif`; g.lineWidth = fs * 0.1; g.strokeStyle = '#2f6fb0';
-                g.strokeText(banner.sub, 0, fs * 0.82); g.fillText(banner.sub, 0, fs * 0.82);
+                const subs = [].concat(banner.sub), sw = Math.max(...subs.map(t => g.measureText(t).width)) + fs * 0.1, cur = tw > W * 0.94 ? W * 0.94 / tw : 1;
+                if (sw * cur > W * 0.94) g.scale(W * 0.94 / (sw * cur), W * 0.94 / (sw * cur));      // 잘 시간 안내처럼 긴 줄은 좁은 화면에서 줄여서
+                subs.forEach((t, i) => { const y = fs * (0.82 + i * 0.58); g.strokeText(t, 0, y); g.fillText(t, 0, y); });
             }
             g.restore(); g.globalAlpha = 1;
         }
