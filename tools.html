@@ -12468,10 +12468,32 @@
             function freqToNote(freq) {
                 const noteNum = 12 * (Math.log2(freq / 440)) + 69;
                 const rounded = Math.round(noteNum);
-                const cents = Math.floor((noteNum - rounded) * 100);
+                const cents = Math.round((noteNum - rounded) * 100);   // floor 면 늘 0.5센트쯤 낮게 나왔다 (2026-12-07)
                 const noteName = NOTE_STRINGS[rounded % 12];
                 const octave = Math.floor(rounded / 12) - 1;
                 return { noteName, octave, cents, targetFreq: 440 * Math.pow(2, (rounded - 69) / 12) };
+            }
+
+            // ─── 튜너 음 찾기 (NSDF · McLeod) ───
+            //   자기상관을 '겹치는 구간의 세기'로 나눠서 본다.
+            //   예전(cwilso 식)은 그냥 더하기만 해서, 겹치는 구간이 짧아질수록 값이 저절로
+            //   작아졌다. 그래서 봉우리가 왼쪽(짧은 주기)으로 밀렸고, 주기가 길수록 더 밀려
+            //   낮은 줄일수록 음이 높게 나왔다 (2026-12-07 사용자: 클립 튜너와 견주니 3→6번줄로
+            //   갈수록 더 높게 나옴. 재 보니 울림 끝물 기준 1번 +1.6 · 3번 +3.0 · 6번 +8.6센트,
+            //   베이스 E1 +31 · 5현 베이스 로우 B 는 +103센트(거의 반음)였다).
+            //   계산량을 줄이려고 두 칸씩 묶어 반으로 줄인 신호에서 주기를 찾고 원래 해상도로 다듬는다
+            //   (기타 최고음이 1.4kHz라 반으로 줄여도 소리는 그대로). 지금이 예전보다 조금 더 빠르다.
+            const TUNER_MIN_F = 28;     // 5현 베이스 로우 B(30.9Hz)까지
+            const TUNER_MAX_F = 1400;   // 1번줄 24프렛 E6(1318Hz)까지
+            let _acHalf = null, _acPd = null, _acPf = null, _acNsdf = null;
+
+            // NSDF 한 점 — 겹치는 구간만 본다. P 는 제곱 누적합(겹치는 구간 세기를 바로 꺼내 쓰려고)
+            function nsdfAt(x, P, N, tau) {
+                const e = N - tau;
+                let ac = 0;
+                for (let j = 0; j < e; j++) ac += x[j] * x[j + tau];
+                const m = P[e] + P[N] - P[tau];
+                return m > 0 ? 2 * ac / m : 0;
             }
 
             function autoCorrelate(buf, sampleRate) {
@@ -12484,28 +12506,57 @@
                 //   바늘이 마지막 위치에 머문다.
                 if (rms < 0.02) return -1;
 
-                let r1 = 0, r2 = SIZE - 1, thres = 0.2;
-                for (let i = 0; i < SIZE / 2; i++) if (Math.abs(buf[i]) < thres) { r1 = i; break; }
-                for (let i = 1; i < SIZE / 2; i++) if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
-                const b = buf.slice(r1, r2);
-                const newSize = b.length;
-                const c = new Array(newSize).fill(0);
-                for (let i = 0; i < newSize; i++)
-                    for (let j = 0; j < newSize - i; j++)
-                        c[i] = c[i] + b[j] * b[j + i];
-
-                let d = 0;
-                while (c[d] > c[d + 1]) d++;
-                let maxval = -1, maxpos = -1;
-                for (let i = d; i < newSize; i++) {
-                    if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+                const n2 = SIZE >> 1, sr2 = sampleRate / 2;
+                if (!_acHalf || _acHalf.length !== n2) {
+                    _acHalf = new Float32Array(n2);
+                    _acPd = new Float64Array(n2 + 1);
+                    _acPf = new Float64Array(SIZE + 1);
+                    _acNsdf = new Float32Array(n2 + 2);
                 }
-                let T0 = maxpos;
-                const x1 = c[T0 - 1], x2 = c[T0], x3 = c[T0 + 1];
+                const d = _acHalf;
+                for (let i = 0; i < n2; i++) d[i] = (buf[2 * i] + buf[2 * i + 1]) * 0.5;
+
+                const minLag = Math.max(2, Math.floor(sr2 / TUNER_MAX_F));
+                const maxLag = Math.min(n2 - 4, Math.ceil(sr2 / TUNER_MIN_F));
+                if (maxLag <= minLag + 1) return -1;
+
+                _acPd[0] = 0;
+                for (let i = 0; i < n2; i++) _acPd[i + 1] = _acPd[i] + d[i] * d[i];
+
+                const nsdf = _acNsdf;
+                let maxVal = -1, maxTau = minLag;
+                for (let tau = minLag; tau <= maxLag; tau++) {
+                    const v = nsdfAt(d, _acPd, n2, tau);
+                    nsdf[tau] = v;
+                    if (v > maxVal) { maxVal = v; maxTau = tau; }
+                }
+                // 주기가 뚜렷하지 않으면(잡소리·숨소리) 음으로 보지 않는다
+                if (maxVal < 0.3) return -1;
+
+                // 가장 큰 값의 0.9배를 넘는 '첫' 봉우리를 고른다 —
+                //   2배·3배 주기(한 옥타브 아래)로 잘못 잡는 것을 막는다
+                const th = maxVal * 0.9;
+                let best = -1;
+                for (let tau = minLag + 1; tau < maxLag; tau++) {
+                    if (nsdf[tau] >= nsdf[tau - 1] && nsdf[tau] > nsdf[tau + 1] && nsdf[tau] >= th) { best = tau; break; }
+                }
+                if (best < 0) best = maxTau;
+
+                // 원래 해상도에서 ±3 칸만 다시 보고, 포물선으로 칸 사이값까지 맞춘다
+                _acPf[0] = 0;
+                for (let i = 0; i < SIZE; i++) _acPf[i + 1] = _acPf[i] + buf[i] * buf[i];
+                const t0 = best * 2;
+                const lo = Math.max(2, t0 - 3), hi = Math.min(SIZE - 3, t0 + 3);
+                let bt = t0, bv = -Infinity;
+                for (let tau = lo; tau <= hi; tau++) {
+                    const v = nsdfAt(buf, _acPf, SIZE, tau);
+                    if (v > bv) { bv = v; bt = tau; }
+                }
+                const x1 = nsdfAt(buf, _acPf, SIZE, bt - 1), x2 = bv, x3 = nsdfAt(buf, _acPf, SIZE, bt + 1);
                 const a = (x1 + x3 - 2 * x2) / 2;
                 const b2 = (x3 - x1) / 2;
-                if (a) T0 = T0 - b2 / (2 * a);
-                return sampleRate / T0;
+                const T0 = a ? bt - b2 / (2 * a) : bt;
+                return T0 > 0 ? sampleRate / T0 : -1;
             }
 
             async function startTuner() {
@@ -12532,7 +12583,7 @@
                     }
                     const source = audioCtx.createMediaStreamSource(micStream);
                     analyser = audioCtx.createAnalyser();
-                    analyser.fftSize = 2048;
+                    analyser.fftSize = 4096;   // 낮은 줄은 한 주기가 길어서 창이 길수록 안정적 (2026-12-07)
                     source.connect(analyser);
                     const buf = new Float32Array(analyser.fftSize);
 
