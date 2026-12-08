@@ -6,7 +6,7 @@
 - 이제 공개된 악보 상세 페이지를 모두 넣는다(주소 = 상세 페이지가 canonical 로 거는 주소와 같은 꼴).
 
 새 악보를 공개하거나 페이지를 더하면 다시 돌린다:
-    python3 tools/gen_sitemap.py
+    python3 tools/gen_sitemap.py && python3 tools/gen_sheetlist.py   # 악보 전체 목록(sheets.html)도
 공개 목록은 사이트와 같은 공개 키(sb_publishable_…, 읽기 전용·공개 값)로 읽는다.
 
 같이 하는 일 (2026-11-19): tab-detail.html 의 <!-- SEO:START --> ~ <!-- SEO:END --> 사이에
@@ -27,6 +27,7 @@ SB_KEY = 'sb_publishable_5rr-OZ7Sqjk1nXn59R7XnQ_HInATuSV'   # 사이트 페이�
 PAGES = [
     ('/', None, 'weekly', '1.0'),
     ('/tools.html', '2026-11-13', 'weekly', '0.9'),
+    ('/sheets.html', None, 'weekly', '0.9'),   # TAB악보 전체 목록 (gen_sheetlist.py, 2026-12-08)
     ('/requests.html', '2026-11-05', 'daily', '0.8'),
     ('/session-gallery.html', '2026-04-26', 'monthly', '0.7'),
     ('/play/', '2026-11-16', 'weekly', '0.8'),
