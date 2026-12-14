@@ -222,7 +222,8 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
     const isOdd = o => (o.status === 'pending' || o.status === 'failed' || o.status === 'canceled') && !o.is_test
         && !isAdminBuyer(o) && String(o.guest_email || '').toLowerCase() !== ADMIN_EMAIL;
     const isRefund = o => o.status === 'canceled' && o.fail_code === 'REFUNDED';
-    const isAlert = o => isOdd(o) && !isRefund(o);
+    //   2026-12-14 사용자('앞으로 결제대기 이거에 빨간 느낌표 안 뜨게'): 결제 대기는 알림 없음 — 목록엔 그대로, 실패·취소만 '!'·NEW
+    const isAlert = o => isOdd(o) && o.status !== 'pending' && !isRefund(o);
     let oddSeen = +store.get('oddSeen', 0) || 0, oddPrev = oddSeen;   // oddPrev: 열어 본 그때 'NEW' 꼬리표를 붙일 기준
     let oddCloud = 0;    // 계정에 저장된 본 때
     const newOdd = () => O.filter(o => isAlert(o) && Date.parse(o.created_at) > oddSeen);
@@ -243,9 +244,9 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
     function bang() {   // 주문 관리 탭의 빨간 느낌표
         const b = document.querySelector('#mtabs [data-t="orders"]'); if (!b) return;
         const n = loaded ? newOdd().length : 0, cur = b.querySelector('.bang');
-        if (n && !cur) b.insertAdjacentHTML('beforeend', `<span class="bang" title="새 결제 대기·실패 ${n}건">!</span>`);
+        if (n && !cur) b.insertAdjacentHTML('beforeend', `<span class="bang" title="새 결제 실패·취소 ${n}건">!</span>`);
         else if (!n && cur) cur.remove();
-        else if (cur) cur.title = `새 결제 대기·실패 ${n}건`;
+        else if (cur) cur.title = `새 결제 실패·취소 ${n}건`;
     }
     function seeOdd() {   // 접힌 칸을 열었다 = 확인함. 기기 시계가 아니라 지금 있는 대기·실패 주문의 서버 시각(가장 늦은 것)까지 본 것으로
         oddPrev = oddSeen;
@@ -278,10 +279,11 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
     // ---------- 맨 위 요약 (모든 판매 탭) ----------
     const sumIn = (P, a, b) => { const L = P.filter(o => o.pday >= a && o.pday <= b); return [L.reduce((s, o) => s + o.amount, 0), L.length]; };
     const sumCard = (label, [v, n], hi) => `<div class="sl-card${hi ? ' hi' : ''}"><small>${label}</small><b>${won(v)}</b><em>결제 ${n}건</em></div>`;
-    function summary() {   // 주문 관리: 오늘 · 이번 주 · 이번 달 · 지난달
-        const P = paidOf(false), t = today(), m1 = t.slice(0, 8) + '01', w1 = weekStart(t);
-        const lm = addDays(m1, -1), lm1 = lm.slice(0, 8) + '01';
-        return `<div class="sl-sum">${sumCard('오늘', sumIn(P, t, t))}${sumCard('이번 주 <em>(일~)</em>', sumIn(P, w1, t))}${sumCard(`이번 달 <em>(${+t.slice(5, 7)}월)</em>`, sumIn(P, m1, t), true)}${sumCard(`지난달 <em>(${+lm.slice(5, 7)}월)</em>`, sumIn(P, lm1, lm))}</div>`;
+    const moLabel = mo => { const cur = today().slice(0, 7); return mo === cur ? `이번 달 <em>(${+mo.slice(5)}월)</em>` : `${mo.slice(0, 4) !== cur.slice(0, 4) ? mo.slice(0, 4) + '년 ' : ''}${+mo.slice(5)}월`; };
+    // 주문 관리: 오늘 · 이번 주 · 달력에서 보는 달 (2026-12-14 사용자: '주문 관리에서 지난달 박스 없애 줘 — 캘린더에서 보고 있는 달 금액 보여 주면 될 듯')
+    function summary(ym) {
+        const P = paidOf(false), t = today(), w1 = weekStart(t), mo = ym || t.slice(0, 7);
+        return `<div class="sl-sum s3">${sumCard('오늘', sumIn(P, t, t))}${sumCard('이번 주 <em>(일~)</em>', sumIn(P, w1, t))}${sumCard(moLabel(mo), sumIn(P, mo + '-01', lastDay(mo)), true)}</div>`;
     }
     // 정산 관리 (2026-12-14 사용자: '지난달 수익 박스는 필요 없어 — 그 박스 위에 26.12, 26.11 처럼 누를 수 있는 작은 칸'):
     //   오늘 · 이번 주 · 고른 달, 위에 달 칩(첫 결제 달 ~ 이번 달, 새 달이 왼쪽). 칩을 누르면 그 달 카드 + 아래도 월 단위로 그 달
@@ -291,8 +293,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
         const mo = p.mo || cur, first = firstYm(P) > LIST_FROM.slice(0, 7) ? firstYm(P) : LIST_FROM.slice(0, 7);
         const mos = []; for (let m = cur; m >= first && mos.length < 12; m = addMonths(m, -1)) mos.push(m);
         const chips = `<div class="sl-mos" role="group" aria-label="달 고르기">${mos.map(m => `<button type="button" data-smo="${m}"${m === mo ? ' class="on"' : ''} title="${m.slice(0, 4)}년 ${+m.slice(5)}월 매출 보기">${m.slice(2, 4)}.${m.slice(5, 7)}</button>`).join('')}</div>`;
-        const label = mo === cur ? `이번 달 <em>(${+mo.slice(5)}월)</em>` : `${mo.slice(0, 4) !== cur.slice(0, 4) ? mo.slice(0, 4) + '년 ' : ''}${+mo.slice(5)}월`;
-        return chips + `<div class="sl-sum s3">${sumCard('오늘', sumIn(P, t, t))}${sumCard('이번 주 <em>(일~)</em>', sumIn(P, w1, t))}${sumCard(label, sumIn(P, mo + '-01', lastDay(mo)), true)}</div>`;
+        return chips + `<div class="sl-sum s3">${sumCard('오늘', sumIn(P, t, t))}${sumCard('이번 주 <em>(일~)</em>', sumIn(P, w1, t))}${sumCard(moLabel(mo), sumIn(P, mo + '-01', lastDay(mo)), true)}</div>`;
     }
 
     // ---------- 미니 달력 (2026-12-01 사용자) ----------
@@ -358,7 +359,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
             <div class="cal-big"><b>${won(x ? x.rev : 0)}</b><span>${x ? `결제 ${x.n}건 · 악보 ${items}개 · 회원 ${mem} / 비회원 ${x.n - mem}` : '이날은 판매가 없어요'}</span></div>
             ${top.slice(0, 5).map(([id, v], i) => `<div class="sl-rk"><span class="n">${i + 1}</span><span class="t">${esc(sheetName(id))}<small>${esc(styleOf(id)[0])}</small></span><span class="v">${won(v.rev)}<small>${v.n}개</small></span></div>`).join('')}
             ${top.length > 5 ? `<p class="cal-more">외 ${top.length - 5}곡</p>` : ''}</div>`;
-        return `<div class="sl-calrow od">${cal}${summary()}${det}</div>`;   // 요약 카드는 달력 오른쪽 위 (2026-12-01 사용자: 빈 공간이 너무 생김)
+        return `<div class="sl-calrow od">${cal}${summary(ym)}${det}</div>`;   // 요약 카드는 달력 오른쪽 위 (2026-12-01 사용자: 빈 공간이 너무 생김)
     }
     // 정산 관리: 고른 칸(단위별 bkey) → 날짜 [처음, 끝]
     function selRange(u, k) {
