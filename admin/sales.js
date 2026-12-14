@@ -53,7 +53,7 @@
 .mtabs button:hover{color:var(--ink)}.mtabs button.on{color:var(--green);border-bottom-color:var(--green)}
 .mtabs button i{font-size:13px}
 .sl-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 6px}
-.sl-sum.s3{grid-template-columns:repeat(3,1fr)}
+.sl-sum.s3{grid-template-columns:repeat(3,1fr)}.sl-sum.s2{grid-template-columns:repeat(2,1fr)}
 .sl-mos{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;margin:16px 0 0}.sl-mos+.sl-sum{margin-top:7px}
 .sl-mos button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:700;color:var(--sub);cursor:pointer;font-variant-numeric:tabular-nums}
 .sl-mos button:hover{border-color:var(--green);color:var(--green)}.sl-mos button.on{background:var(--green);border-color:var(--green);color:#fff}
@@ -280,10 +280,11 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
     const sumIn = (P, a, b) => { const L = P.filter(o => o.pday >= a && o.pday <= b); return [L.reduce((s, o) => s + o.amount, 0), L.length]; };
     const sumCard = (label, [v, n], hi) => `<div class="sl-card${hi ? ' hi' : ''}"><small>${label}</small><b>${won(v)}</b><em>결제 ${n}건</em></div>`;
     const moLabel = mo => { const cur = today().slice(0, 7); return mo === cur ? `이번 달 <em>(${+mo.slice(5)}월)</em>` : `${mo.slice(0, 4) !== cur.slice(0, 4) ? mo.slice(0, 4) + '년 ' : ''}${+mo.slice(5)}월`; };
-    // 주문 관리: 오늘 · 이번 주 · 달력에서 보는 달 (2026-12-14 사용자: '주문 관리에서 지난달 박스 없애 줘 — 캘린더에서 보고 있는 달 금액 보여 주면 될 듯')
+    // 주문 관리: 이번 주 · 달력에서 보는 달 (2026-12-14 사용자: '주문 관리에서 지난달 박스 없애 줘 — 캘린더에서 보고 있는 달 금액 보여 주면 될 듯'
+    //   + 같은 날 '오늘 박스가 금액만 나오는 거 하나, 아래 리스트에 하나 — 아래 내역 있는 부분만 있으면 될 듯' → 오늘 카드도 뺌, 오늘은 아래 고른 날 자세히로)
     function summary(ym) {
         const P = paidOf(false), t = today(), w1 = weekStart(t), mo = ym || t.slice(0, 7);
-        return `<div class="sl-sum s3">${sumCard('오늘', sumIn(P, t, t))}${sumCard('이번 주 <em>(일~)</em>', sumIn(P, w1, t))}${sumCard(moLabel(mo), sumIn(P, mo + '-01', lastDay(mo)), true)}</div>`;
+        return `<div class="sl-sum s2">${sumCard('이번 주 <em>(일~)</em>', sumIn(P, w1, t))}${sumCard(moLabel(mo), sumIn(P, mo + '-01', lastDay(mo)), true)}</div>`;
     }
     // 정산 관리 (2026-12-14 사용자: '지난달 수익 박스는 필요 없어 — 그 박스 위에 26.12, 26.11 처럼 누를 수 있는 작은 칸'):
     //   오늘 · 이번 주 · 고른 달, 위에 달 칩(첫 결제 달 ~ 이번 달, 새 달이 왼쪽). 칩을 누르면 그 달 카드 + 아래도 월 단위로 그 달
