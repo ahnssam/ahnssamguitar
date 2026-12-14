@@ -13,6 +13,7 @@
     const STYLE = { acoustic: ['통기타', '#cf9a68'], electric: ['일렉기타', '#42a854'], fingerstyle: ['핑거스타일', '#eaac14'], solo: ['기타솔로', '#52a6f2'],
         chord: ['코드악보', '#f06a6e'], bass: ['베이스', '#a98cf2'], other: ['악보', '#8a9a90'] };
     const TRACK_FROM = '2026-11-26';   // 조회(상세 페이지 연 수)·장바구니를 세기 시작한 날
+    const LIST_FROM = '2026-10-01';    // 정산 관리 막대·표·달 칩은 이 달부터 (2026-12-14 사용자: '26년 10월 전까지는 어차피 기록도 없으니까 리스트에서 빼')
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const won = n => Math.round(Number(n) || 0).toLocaleString() + '원';
@@ -53,6 +54,10 @@
 .mtabs button:hover{color:var(--ink)}.mtabs button.on{color:var(--green);border-bottom-color:var(--green)}
 .mtabs button i{font-size:13px}
 .sl-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 6px}
+.sl-sum.s3{grid-template-columns:repeat(3,1fr)}
+.sl-mos{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;margin:16px 0 0}.sl-mos+.sl-sum{margin-top:7px}
+.sl-mos button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:700;color:var(--sub);cursor:pointer;font-variant-numeric:tabular-nums}
+.sl-mos button:hover{border-color:var(--green);color:var(--green)}.sl-mos button.on{background:var(--green);border-color:var(--green);color:#fff}
 .sl-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px}
 .sl-card small{display:block;color:var(--sub);font-size:12.5px}.sl-card b{display:block;font-size:21px;font-weight:900;color:var(--ink);margin-top:2px;white-space:nowrap}
 .sl-card em{font-style:normal;font-size:12px;color:var(--sub)}
@@ -144,7 +149,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
 .cal-d .cal-go{margin-left:auto;padding:5px 11px;font-size:12.5px;font-weight:700}
 .cal-d .cal-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px}.cal-d .cal-big b{font-size:24px;font-weight:900;color:var(--green);line-height:1.3}.cal-d .cal-big span{font-size:12.5px;color:var(--sub)}
 .cal-d .sl-rk{padding:5px 0}.cal-more{font-size:12px;color:var(--sub);padding-top:5px}
-@media (max-width:760px){.sl-calrow,.sl-calrow.sc{grid-template-columns:minmax(0,1fr)}.sl-calrow.od{grid-template-rows:auto;grid-template-areas:"sum" "cal" "det"}table.sl{min-width:660px}.mtabs button{padding:10px 11px 9px;font-size:14px}.sl-sum{grid-template-columns:1fr 1fr}.sl-two{grid-template-columns:1fr}.sl-bar input[type=search]{width:100%}.sl-card b{font-size:18px}}`;
+@media (max-width:760px){.sl-calrow,.sl-calrow.sc{grid-template-columns:minmax(0,1fr)}.sl-calrow.od{grid-template-rows:auto;grid-template-areas:"sum" "cal" "det"}table.sl{min-width:660px}.mtabs button{padding:10px 11px 9px;font-size:14px}.sl-sum{grid-template-columns:1fr 1fr}.sl-sum.s3{grid-template-columns:1fr 1fr}.sl-sum.s3>.hi{grid-column:1/-1;order:-1}.sl-two{grid-template-columns:1fr}.sl-bar input[type=search]{width:100%}.sl-card b{font-size:18px}}`;
         document.head.appendChild(st);
     }
 
@@ -273,12 +278,23 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
         + (cur.period === 'custom' ? ` <input type="date" data-pfrom="${key}" value="${esc(cur.from || rangeOf(cur)[0])}"> ~ <input type="date" data-pto="${key}" value="${esc(cur.to || today())}">` : '');
 
     // ---------- 맨 위 요약 (모든 판매 탭) ----------
-    function summary() {
+    const sumIn = (P, a, b) => { const L = P.filter(o => o.pday >= a && o.pday <= b); return [L.reduce((s, o) => s + o.amount, 0), L.length]; };
+    const sumCard = (label, [v, n], hi) => `<div class="sl-card${hi ? ' hi' : ''}"><small>${label}</small><b>${won(v)}</b><em>결제 ${n}건</em></div>`;
+    function summary() {   // 주문 관리: 오늘 · 이번 주 · 이번 달 · 지난달
         const P = paidOf(false), t = today(), m1 = t.slice(0, 8) + '01', w1 = weekStart(t);
         const lm = addDays(m1, -1), lm1 = lm.slice(0, 8) + '01';
-        const sumIn = (a, b) => { const L = P.filter(o => o.pday >= a && o.pday <= b); return [L.reduce((s, o) => s + o.amount, 0), L.length]; };
-        const card = (label, [v, n], hi) => `<div class="sl-card${hi ? ' hi' : ''}"><small>${label}</small><b>${won(v)}</b><em>결제 ${n}건</em></div>`;
-        return `<div class="sl-sum">${card('오늘', sumIn(t, t))}${card('이번 주 <em>(일~)</em>', sumIn(w1, t))}${card(`이번 달 <em>(${+t.slice(5, 7)}월)</em>`, sumIn(m1, t), true)}${card(`지난달 <em>(${+lm.slice(5, 7)}월)</em>`, sumIn(lm1, lm))}</div>`;
+        return `<div class="sl-sum">${sumCard('오늘', sumIn(P, t, t))}${sumCard('이번 주 <em>(일~)</em>', sumIn(P, w1, t))}${sumCard(`이번 달 <em>(${+t.slice(5, 7)}월)</em>`, sumIn(P, m1, t), true)}${sumCard(`지난달 <em>(${+lm.slice(5, 7)}월)</em>`, sumIn(P, lm1, lm))}</div>`;
+    }
+    // 정산 관리 (2026-12-14 사용자: '지난달 수익 박스는 필요 없어 — 그 박스 위에 26.12, 26.11 처럼 누를 수 있는 작은 칸'):
+    //   오늘 · 이번 주 · 고른 달, 위에 달 칩(첫 결제 달 ~ 이번 달, 새 달이 왼쪽). 칩을 누르면 그 달 카드 + 아래도 월 단위로 그 달
+    function settleSum() {
+        const p = ST.s, P = paidOf(false), t = today(), cur = t.slice(0, 7), w1 = weekStart(t);
+        if (p.unit === 'month' && /^\d{4}-\d{2}$/.test(p.sel || '')) p.mo = p.sel;   // 월 단위에서 막대·달력으로 고른 달도 따라감
+        const mo = p.mo || cur, first = firstYm(P) > LIST_FROM.slice(0, 7) ? firstYm(P) : LIST_FROM.slice(0, 7);
+        const mos = []; for (let m = cur; m >= first && mos.length < 12; m = addMonths(m, -1)) mos.push(m);
+        const chips = `<div class="sl-mos" role="group" aria-label="달 고르기">${mos.map(m => `<button type="button" data-smo="${m}"${m === mo ? ' class="on"' : ''} title="${m.slice(0, 4)}년 ${+m.slice(5)}월 매출 보기">${m.slice(2, 4)}.${m.slice(5, 7)}</button>`).join('')}</div>`;
+        const label = mo === cur ? `이번 달 <em>(${+mo.slice(5)}월)</em>` : `${mo.slice(0, 4) !== cur.slice(0, 4) ? mo.slice(0, 4) + '년 ' : ''}${+mo.slice(5)}월`;
+        return chips + `<div class="sl-sum s3">${sumCard('오늘', sumIn(P, t, t))}${sumCard('이번 주 <em>(일~)</em>', sumIn(P, w1, t))}${sumCard(label, sumIn(P, mo + '-01', lastDay(mo)), true)}</div>`;
     }
 
     // ---------- 미니 달력 (2026-12-01 사용자) ----------
@@ -467,7 +483,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
         return Object.values(g).reduce((s, v) => s + Math.max(77 * v.dl, v.rev * 0.11) * 0.9276, 0);
     }
     function settleHtml() {
-        const p = ST.s, P = paidOf(p.test), u = p.unit, ks = buckets(u, P), rate = (+p.fee || 0) / 100;
+        const p = ST.s, P = paidOf(p.test), u = p.unit, ks = buckets(u, P).filter(k => selRange(u, k)[1] >= LIST_FROM), rate = (+p.fee || 0) / 100;
         const by = {}; ks.forEach(k => { by[k] = []; });
         P.forEach(o => { const k = bkey(o.pday, u); if (by[k]) by[k].push(o); });
         if (!p.sel || p.sel > ks[ks.length - 1]) p.sel = ks[ks.length - 1];   // 달력으로 막대 범위보다 예전 칸을 골랐으면 그대로 둔다
@@ -490,7 +506,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
                     ? `<tspan x="${x + bw / 2}">${esc(mmdd(r.k))}</tspan><tspan x="${x + bw / 2}" dy="14">~${esc(mmdd(addDays(r.k, 6)))}</tspan>`
                     : esc(blabel(r.k, u, true))}</text>` : ''}</g>`;
         }).join('');
-        const chart = `<div class="sl-chart"><h4>${{ day: '최근 31일', week: '최근 13주', month: '달마다', year: '해마다' }[u]} 매출 <small>막대를 누르면 그 기간 자세히</small></h4>
+        const chart = `<div class="sl-chart"><h4>${{ day: `최근 ${R.length}일`, week: `최근 ${R.length}주`, month: '달마다', year: '해마다' }[u]} 매출 <small>막대를 누르면 그 기간 자세히</small></h4>
             <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="기간별 매출 막대 그래프"><line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="#e6e6e6"/>${bars}</svg></div>`;
         const tbody = R.slice().reverse().map(r => `<tr class="clk${r.k === p.sel ? ' sel' : ''}" data-sk="${esc(r.k)}"><td>${esc(blabel(r.k, u))}</td><td class="r">${r.n}</td>
             <td class="r amt">${won(r.rev)}</td><td class="r">${r.rev ? '−' + won(r.fee) : '–'}</td><td class="r">${won(r.dep)}</td>
@@ -514,7 +530,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
             <div class="sl-kv"><span>회원 / 비회원</span><b>${mem} / ${S.n - mem}</b></div>
             ${Object.entries(pm).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="sl-kv"><span>${esc(k)}</span><b>${n}건</b></div>`).join('')}
             <p class="sl-note">결제 수수료율 <input class="sl-fee" type="number" step="0.01" min="0" max="20" data-fee value="${esc(p.fee)}">% (추정 — 토스 상점관리자 정산 내역과 맞춰 고쳐 주세요. 이 브라우저에 기억해요)</p></div></div>`;
-        return `${summary()}
+        return `${settleSum()}
             <div class="sl-bar"><span class="lbl">단위</span><div class="seg" data-sseg>${UNITS.map(([k, n]) => `<button data-u="${k}"${u === k ? ' class="on"' : ''}>${n}</button>`).join('')}</div>
                 <label class="ck"><input type="checkbox" data-stest${p.test ? ' checked' : ''}> 테스트 결제 포함</label></div>
             <div class="sl-calrow sc">${settleCal(P, S)}${chart}</div>${table}${detail}
@@ -663,6 +679,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
             return;
         }
         const su = e.target.closest('[data-sseg] [data-u]'); if (su) { Object.assign(ST.s, { unit: su.dataset.u, sel: null, ym: null, yy: null }); render(); return; }
+        const smo = e.target.closest('[data-smo]'); if (smo) { Object.assign(ST.s, { unit: 'month', sel: smo.dataset.smo, mo: smo.dataset.smo, ym: null, yy: null }); render(); return; }
         const sk = e.target.closest('[data-sk]'); if (sk) { Object.assign(ST.s, { sel: sk.dataset.sk, ym: null, yy: null }); render(); return; }
         // 미니 달력 — 앞뒤 달·해, 날짜(지나간 날만 단추), 연 단위의 달, '이날 주문 목록 보기'
         const cn = e.target.closest('[data-cnav]');
