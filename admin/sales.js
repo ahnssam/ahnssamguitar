@@ -39,7 +39,7 @@
         o: { period: '30d', from: '', to: '', status: 'paid', who: 'all', test: false, q: '', page: 1, open: null, odd: false },
         s: { unit: 'month', test: false, sel: null, fee: store.get('feeRate', 3.74), ym: null, yy: null, view: null },
         c: { ym: today().slice(0, 7), sel: today() },   // 주문 관리 달력: 보는 달 · 고른 날
-        m: { period: '30d', from: '', to: '', all: false, sort: 'views', dir: -1, grp: store.get('mktGrp', 'style'), cat: '' },
+        m: { period: '30d', from: '', to: '', all: false, sort: 'orders', dir: -1, grp: store.get('mktGrp', 'style'), cat: '' },
     };
 
     // ---------- 모양 ----------
@@ -567,9 +567,12 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
             const va = p.sort === 'conv' ? conv(a[1]) : p.sort === 'title' ? sheetName(a[0]) : a[1][p.sort], vb = p.sort === 'conv' ? conv(b[1]) : p.sort === 'title' ? sheetName(b[0]) : b[1][p.sort];
             return (typeof va === 'string' ? va.localeCompare(vb, 'ko') : va - vb) * p.dir || b[1].views - a[1].views;
         });
-        const mx = Math.max(1, ...rows.map(r => r[1].views));
+        // 악보 이름 아래 초록 막대 = 지금 정렬한 칸의 크기 (2026-12-14 사용자: 결제순이면 결제, 조회순이면 조회대로) — 악보명·최근 올린 순은 결제
+        const barK = ['views', 'carts', 'orders', 'conv', 'rev'].includes(p.sort) ? p.sort : 'orders';
+        const barV = x => barK === 'conv' ? Math.max(0, conv(x)) : x[barK];
+        const mx = Math.max(...rows.map(r => barV(r[1])), 0) || 1;
         const th = (k, n) => `<th class="${k === 'title' ? '' : 'r'}"><button class="so${p.sort === k ? ' on' : ''}" data-msort="${k}">${n}${p.sort === k ? (p.dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`;   // 최근 올린 순일 때 누르면 그 칸의 성과순으로
-        const body = rows.slice(0, 300).map(([id, x]) => `<tr><td>${recent ? itemHtml(id).replace('</div>', `<span class="rd">${esc(relDay(id))}</span></div>`) : itemHtml(id)}<div class="bar"><span style="width:${Math.round(100 * x.views / mx)}%"></span></div></td>
+        const body = rows.slice(0, 300).map(([id, x]) => `<tr><td>${recent ? itemHtml(id).replace('</div>', `<span class="rd">${esc(relDay(id))}</span></div>`) : itemHtml(id)}<div class="bar"><span style="width:${Math.round(100 * barV(x) / mx)}%"></span></div></td>
             <td class="r">${num(x.views)}</td><td class="r">${num(x.carts)}</td><td class="r"><b>${num(x.orders)}</b></td><td class="r">${x.views ? pct(x.orders, x.views) : '–'}</td><td class="r">${x.rev ? won(x.rev) : '–'}</td></tr>`).join('');
         // 날마다 조회 · 장바구니 · 결제
         const days = []; for (let d = from; d <= to && days.length < 400; d = addDays(d, 1)) days.push(d);
@@ -689,7 +692,7 @@ button.cd,button.cm{cursor:pointer}button.cd:hover,button.cm:hover{background:#e
             render().then(() => { const w = document.querySelector('#salesPane .sl-tw'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
             return;
         }
-        const mv = e.target.closest('[data-mseg] [data-mv]'); if (mv) { if (mv.dataset.mv === 'recent') ST.m.sort = 'recent'; else if (ST.m.sort === 'recent') { ST.m.sort = 'views'; ST.m.dir = -1; } render(); return; }
+        const mv = e.target.closest('[data-mseg] [data-mv]'); if (mv) { if (mv.dataset.mv === 'recent') ST.m.sort = 'recent'; else if (ST.m.sort === 'recent') { ST.m.sort = 'orders'; ST.m.dir = -1; } render(); return; }
         const mg = e.target.closest('[data-mgrp] [data-g]'); if (mg) { if (ST.m.grp !== mg.dataset.g) { ST.m.grp = mg.dataset.g; ST.m.cat = ''; store.set('mktGrp', ST.m.grp); } render(); return; }
         const mc = e.target.closest('[data-mcat]'); if (mc) { ST.m.cat = ST.m.cat === mc.dataset.mcat ? '' : mc.dataset.mcat; render(); return; }
         const ms = e.target.closest('[data-msort]'); if (ms) { const k = ms.dataset.msort; if (ST.m.sort === k) ST.m.dir *= -1; else { ST.m.sort = k; ST.m.dir = k === 'title' ? 1 : -1; } render(); return; }
