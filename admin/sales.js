@@ -48,8 +48,8 @@
         const st = document.createElement('style');
         st.id = 'sl-css';
         st.textContent = `
-.mtabs{display:flex;gap:4px;margin:22px 0 0;border-bottom:2px solid var(--line);overflow-x:auto}
-.mtabs button{border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:#8a8a8a;padding:11px 16px 10px;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.mtabs{display:flex;gap:4px;margin:22px 0 0;box-shadow:inset 0 -2px 0 var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.mtabs::-webkit-scrollbar{display:none}
+.mtabs button{border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:#8a8a8a;padding:11px 16px 10px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
 .mtabs button:hover{color:var(--ink)}.mtabs button.on{color:var(--green);border-bottom-color:var(--green)}
 .mtabs button i{font-size:13px}
 .sl-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 6px}
