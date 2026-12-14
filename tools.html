@@ -16408,11 +16408,19 @@
                 }
                 // 비어있는(=실패했을 수 있는) 캐시는 재시도 허용 — 한 번 비면 새로고침
                 // 전까지 안 보이던 문제 방지. 실제 데이터가 들어왔을 때만 캐시 확정.
+                // 곡 프리셋은 운영 계정만 (2026-12-14 음저협: 코드만 적힌 것도 악보로 보고 전송 이용허락 대상).
+                //   일반 사용자·로그인 안 한 사람은 목록을 받지 않는다 — DB(presets_select)도 운영 계정만 읽게 막혀 있음.
+                if (!_loopIsAdmin()) {
+                    _loopPresetsCache = [];
+                    try { renderSubFilterRow(); } catch (e) {}
+                    try { renderLoopPresetList(''); } catch (e) {}
+                    return [];
+                }
                 if (_loopPresetsCache && _loopPresetsCache.length) return _loopPresetsCache;
                 if (_loopPresetsLoading) return null;
                 _loopPresetsLoading = true;
                 try {
-                    var sb = await getLoopPresetClient();
+                    var sb = loopAuthClient();
                     if (!sb) return _loopPresetsCache || [];
                     var res = await sb.from('presets')
                         .select('*')
@@ -16428,8 +16436,6 @@
                 } finally {
                     _loopPresetsLoading = false;
                 }
-                // 로그인 상태면 내 비공개 프리셋도 이어서 로드해 병합
-                try { await loadMyPrivatePresets(); } catch (e) {}
                 // 데이터 로드 끝났으니 서브필터 옵션 + 열려있는 목록 갱신
                 try { renderSubFilterRow(); } catch (e) {}
                 try {
@@ -16465,12 +16471,12 @@
             // 로그인/로그아웃 시 내 프리셋 병합/제거
             window.addEventListener('ahnssam-auth-settled', function(e) {
                 var user = e && e.detail && e.detail.user;
-                if (user) {
-                    _loopMyLoaded = false;
-                    loadMyPrivatePresets(true);
+                _loopMyLoaded = false;
+                if (user && _loopIsAdmin()) {
+                    loadLoopPresets();   // 이미 받은 목록이 있으면 그대로 씀
                 } else {
-                    _loopMyLoaded = false;
-                    _loopPresetsCache = (_loopPresetsCache || []).filter(function(p) { return !p.user_id; });
+                    _loopPresetsCache = [];
+                    try { closeLoopPresetList(); } catch (e3) {}
                     try { renderSubFilterRow(); } catch (e2) {}
                     var _ps = document.getElementById('loopPresetSearch');
                     renderLoopPresetList(_ps ? _ps.value : '');
@@ -18876,6 +18882,14 @@
                 //   열린 곡이 있으면 그 곡에 덮어쓰고, 없으면 제목을 받아 새 곡으로 추가된다.
                 //   다른 로그인 사용자는 예전처럼 내 프리셋(10칸)에 저장한다.
                 var admin = _loopIsAdmin();
+                // 곡 프리셋 검색·목록은 운영 계정만 (2026-12-14 음저협)
+                ['loopPresetSearch', 'loopPresetToggle', 'loopPresetList'].forEach(function(id) {
+                    var el = document.getElementById(id);
+                    if (el) el.style.display = admin ? '' : 'none';
+                });
+                var pic = document.querySelector('.loop-preset-icon');
+                if (pic) pic.style.display = admin ? '' : 'none';
+                if (!admin) { try { closeLoopPresetList(); } catch (e) {} }
                 var myb = document.getElementById('loopMyPresetBtn');
                 var svw = document.querySelector('.loop-save-wrap');
                 if (myb) myb.style.display = admin ? 'none' : '';
