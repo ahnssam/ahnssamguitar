@@ -251,8 +251,9 @@ const DC_PER = 15;
 const DC_CATS = ["내 채널", "다른 채널", "기획", "강의 정리"];   // 글 말머리. 목록은 전부 같이 보여주고 제목 앞에 [말머리]만 붙인다
 const DC_SCRIPT = "대본 초안";   // 이 말머리 글은 전체글에 안 섞이고 공지 옆 "대본 초안" 탭에만 나온다
 const DC_REVIEW = "완료";        // 영상으로 다 만든 대본(이미 올린 리뷰 영상의 실제 대본 등). 전체글에 안 섞이고 "완료" 탭에만 나온다. 대본 초안 글 안의 "완료로 옮기기" 버튼으로도 옮긴다
-const DC_TABS = [["all", "전체글"], ["concept", "개념글"], ["notice", "공지"], ["script", "대본 초안"], ["review", "완료"]];
-const DC_BOARDS = ["script", "review"];   // 전체글과 따로 노는 탭
+const DC_ETC = "그 외";         // 채널·영상과 상관없는 글(장사 전략 분석 등, 2026-12-20). 전체글에 안 섞이고 "그 외" 탭에만 나온다
+const DC_TABS = [["all", "전체글"], ["concept", "개념글"], ["notice", "공지"], ["script", "대본 초안"], ["review", "완료"], ["etc", "그 외"]];
+const DC_BOARDS = ["script", "review", "etc"];   // 전체글과 따로 노는 탭
 let DCV = { tab: "all", page: 1, view: null, write: false, edit: null };
 let DCG = null;      // 서버에서 받은 것 { posts: [...], comments: {글번호: [...]} }
 let DCLOAD = null;   // 불러오는 중
@@ -373,7 +374,7 @@ const dcDate = (iso, full) => { const d = new Date(iso); const p = (n) => String
 const dcNick = (p) => p.gonik ? `<span class="dc-nick gonik">${dcEsc(p.nick)}<span class="gk" title="고정닉">고</span></span>`
   : `<span class="dc-nick">${dcEsc(p.nick)}</span> <span class="dc-ip">(${dcEsc(p.ip || "1.234")})</span>`;
 const dcIsScript = (p) => p.cat === DC_SCRIPT;
-const dcBoard = (p) => p.cat === DC_SCRIPT ? "script" : p.cat === DC_REVIEW ? "review" : "all";   // 글이 사는 목록 탭
+const dcBoard = (p) => p.cat === DC_SCRIPT ? "script" : p.cat === DC_REVIEW ? "review" : p.cat === DC_ETC ? "etc" : "all";   // 글이 사는 목록 탭
 const dcCat = (p) => p.cat ? `<span class="dc-cat">[${dcEsc(p.cat)}]</span>` : "";
 const dcStar = (p) => `<span class="dc-star${p.fav ? " on" : ""}" onclick="dcFav(event,${p.id})" title="${p.fav ? "개념글 해제" : "개념글로 — 목록 맨 위에 고정"}">${p.fav ? "★" : "☆"}</span>`;
 
@@ -415,7 +416,7 @@ function dcRenderList() {
     <td class="tit">${dcStar(p)}${p.notice ? '<span class="icon notice">공지</span>' : p.fav ? '<span class="icon hot">개념</span>' : ""}${dcCat(p)}<a>${dcEsc(p.title)}</a>${p.cmts ? `<span class="cmt">[${p.cmts}]</span>` : ""}</td>
     <td>${dcNick(p)}</td><td class="c-date">${dcDate(p.date)}</td><td class="c-view">${p.views}</td><td>${p.up}</td>
     <td class="m-main"><div class="m-t">${dcStar(p)}${dcCat(p)}${dcEsc(p.title)}</div>
-      <div class="m-meta">${p.notice ? "공지" : p.fav ? "개념" : dcIsScript(p) ? "대본" : dcBoard(p) === "review" ? "완료" : "일반"}<i>|</i>${p.gonik ? dcNick(p) : `<span class="dc-nick">${dcEsc(p.nick)}</span>`}<i>|</i>${dcDate(p.date)}<i>|</i>조회 ${p.views}<i>|</i>추천 <b>${p.up}</b></div></td>
+      <div class="m-meta">${p.notice ? "공지" : p.fav ? "개념" : dcIsScript(p) ? "대본" : dcBoard(p) === "review" ? "완료" : dcBoard(p) === "etc" ? "그 외" : "일반"}<i>|</i>${p.gonik ? dcNick(p) : `<span class="dc-nick">${dcEsc(p.nick)}</span>`}<i>|</i>${dcDate(p.date)}<i>|</i>조회 ${p.views}<i>|</i>추천 <b>${p.up}</b></div></td>
     <td class="m-cmt">${p.cmts || ""}</td></tr>`;
   dc$("#dcMain").innerHTML = `${DCNOTE ? `<div class="dc-note">${dcEsc(DCNOTE)}</div>` : ""}
     <div class="dc-tabs">
@@ -469,13 +470,13 @@ function dcRenderView(id, keepScroll) {
 function dcRenderWrite() {
   const e = DCV.edit != null ? dcFind(DCV.edit) : null;
   if (DCV.edit != null && !e) { DCV.write = false; return dcRenderList(); }
-  const cat = e ? e.cat || "" : DCV.tab === "script" ? DC_SCRIPT : DCV.tab === "review" ? DC_REVIEW : "";
+  const cat = e ? e.cat || "" : DCV.tab === "script" ? DC_SCRIPT : DCV.tab === "review" ? DC_REVIEW : DCV.tab === "etc" ? DC_ETC : "";
   dc$("#dcMain").innerHTML = `
     <div class="dc-write">
       ${e ? `<div class="hint">${e.id}번 글 고치기 — 저장하면 글 날짜가 지금 시각으로 바뀝니다</div>` : ""}
       <div class="row"><input id="dcWNick" placeholder="닉네임" value="${dcEsc(e ? e.nick : "안쌤")}" style="width:160px">
         <label class="hint" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="dcWGonik"${!e || e.gonik ? " checked" : ""}> 고정닉</label>
-        <select id="dcWCat"><option value="">말머리 없음</option>${[...DC_CATS, DC_SCRIPT, DC_REVIEW].map((c) => `<option${c === cat ? " selected" : ""}>${c}</option>`).join("")}</select></div>
+        <select id="dcWCat"><option value="">말머리 없음</option>${[...DC_CATS, DC_SCRIPT, DC_REVIEW, DC_ETC].map((c) => `<option${c === cat ? " selected" : ""}>${c}</option>`).join("")}</select></div>
       <input id="dcWTitle" placeholder="제목을 입력해 주세요" value="${dcEsc(e ? e.title : "")}">
       <textarea id="dcWBody" placeholder="내용을 입력하세요. 마크다운(## 소제목, **굵게**, - 목록, > 인용, | 표 |)을 쓸 수 있습니다">${dcEsc(e ? e.body : "")}</textarea>
       <div class="dc-bottom" style="margin:0"><button class="dc-btn gray" onclick="${e ? `DC_HOST.go('view/${e.id}',true)` : "dcList()"}">취소</button><button class="dc-btn" id="dcWSubmit" onclick="dcSubmit()">${e ? "저장" : "등록"}</button></div>
