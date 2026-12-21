@@ -1074,26 +1074,55 @@
         //   주소만 ?id= 로 다르고 머리말(제목·설명)이 같아서 구글이 같은 페이지로 봤다. 같은 곡 반주·솔로는 제목까지 같았다.
         //   그래서 악보마다 자기 주소를 표준(canonical)으로 걸고, 제목·설명에 종류·가수·쪽 수를 넣는다.
         //   없는 악보·비공개 악보(운영 계정만 보는 것)는 검색에 안 나오게 noindex.
+        //   2026-12-21 사용자('고백 악보'라고 치면 판매 링크가 구글에 뜨게): 제목을 '곡명 악보 (일렉기타 TAB) - 가수'로 — 예전엔 '곡명 일렉기타 TAB악보'라
+        //   '악보'가 따로 없었다. 그리고 상품 정보(Product: 가격·원화·판매 중)와 경로(홈 › TAB악보 › 곡)를 구조화 데이터로 넣는다(#seoLd).
         function setSeo(p) {
             const head = document.head;
             let can = head.querySelector('link[rel="canonical"]');
             let rob = head.querySelector('meta[name="robots"]');
+            let ld = document.getElementById('seoLd');
             if (!p || !p.published) {
                 if (can) can.remove();
+                if (ld) ld.remove();
                 if (!rob) { rob = document.createElement('meta'); rob.name = 'robots'; head.appendChild(rob); }
                 rob.content = 'noindex';
                 return;
             }
             if (rob) rob.remove();
             if (!can) { can = document.createElement('link'); can.rel = 'canonical'; head.appendChild(can); }
-            can.href = 'https://ahnssamguitar.com/tab-detail.html?id=' + encodeURIComponent(p.id);
-            const kind = p.style === 'chord' ? '코드악보' : (p.style === 'bass' ? '베이스' : (STYLE_LABEL[p.style] || '기타')) + ' TAB악보';
+            const url = 'https://ahnssamguitar.com/tab-detail.html?id=' + encodeURIComponent(p.id);
+            can.href = url;
+            const label = p.style === 'chord' ? '코드' : (p.style === 'bass' ? '베이스' : (STYLE_LABEL[p.style] || '기타'));
+            const kind = p.style === 'chord' ? '코드 악보' : '악보 (' + label + ' TAB)';      // 제목·상품 이름: '고백 악보 (일렉기타 TAB)'
+            const kindDesc = p.style === 'chord' ? '기타 코드 악보' : label + ' 악보(TAB)';
             const who = p.kind === 'original' ? '안쌤 자작곡' : (p.artist || '');
-            document.title = p.title + ' ' + kind + (who ? ' - ' + who : '') + ' | 안쌤의 기타나무숲';
+            const name = p.title + ' ' + kind;
+            document.title = name + (who ? ' - ' + who : '') + ' | 안쌤의 기타나무숲';
             const info = [p.pages ? p.pages + '페이지' : '', p.difficulty ? '난이도 ' + p.difficulty : '', p.capo ? '카포 ' + p.capo + '프렛' : '', p.price ? Number(p.price).toLocaleString() + '원' : ''].filter(Boolean).join(' · ');
-            document.getElementById('metaDesc').content =
-                (who ? who + ' - ' : '') + p.title + ' ' + kind + '. ' + (info ? info + '. ' : '') +
-                (p.kind === 'original' ? '안쌤(안규호) 작곡·편곡' : '안쌤(안규호)이 직접 ' + (p.kind === 'arrangement' ? '편곡' : '채보')) + '한 PDF 악보, 결제 즉시 내려받기.';
+            const desc = (who ? who + ' - ' : '') + p.title + ' ' + kindDesc + '. ' + (info ? info + '. ' : '') +
+                (p.kind === 'original' ? '안쌤(안규호) 작곡·편곡' : '안쌤(안규호)이 직접 ' + (p.kind === 'arrangement' ? '편곡' : '채보')) + '한 PDF 기타 악보, 결제 즉시 내려받기.';
+            document.getElementById('metaDesc').content = desc;
+            // 상품 그림: 미리보기가 있으면 그것, 이름표로만 그릴 때는 공유 카드(images/og/t/<id 앞 8자리>.jpg, 공개 악보마다 있음)
+            const img = p.preview_path
+                ? SB_URL + '/storage/v1/object/public/sheet-previews/' + encodeURIComponent(p.preview_path)
+                : 'https://ahnssamguitar.com/images/og/t/' + String(p.id).slice(0, 8).toLowerCase() + '.jpg';
+            const data = [{
+                '@context': 'https://schema.org', '@type': 'Product',
+                name: name + (who ? ' - ' + who : ''), description: desc, sku: String(p.id), image: [img],
+                category: '기타 악보', brand: { '@type': 'Brand', name: '안쌤의 기타나무숲' },
+                offers: { '@type': 'Offer', url, priceCurrency: 'KRW', price: Number(p.price || 0), availability: 'https://schema.org/InStock',
+                          seller: { '@type': 'Organization', name: '안쌤의 기타나무숲' } }
+            }, {
+                '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+                itemListElement: [
+                    { '@type': 'ListItem', position: 1, name: '안쌤의 기타나무숲', item: 'https://ahnssamguitar.com/' },
+                    { '@type': 'ListItem', position: 2, name: 'TAB악보', item: 'https://ahnssamguitar.com/sheets.html' },
+                    { '@type': 'ListItem', position: 3, name: name, item: url }
+                ]
+            }];
+            if (!p.price) delete data[0].offers;
+            if (!ld) { ld = document.createElement('script'); ld.type = 'application/ld+json'; ld.id = 'seoLd'; head.appendChild(ld); }
+            ld.textContent = JSON.stringify(data);
         }
         // 마케팅 분석: 이 악보 상세 보기 1번 (같은 브라우저는 하루 한 번, 운영 계정은 서버가 안 셈) — cart.js
         const whenCart = f => { if (window.ahnssamCart) f(window.ahnssamCart); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => window.ahnssamCart && f(window.ahnssamCart), { once: true }); };
