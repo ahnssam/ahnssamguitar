@@ -23828,6 +23828,7 @@
             let sp_loadToken = 0;           // 파일 교체 시 이전 디코드 결과 무시용
             let sp_userScrollUntil = 0;
             let sp_autoScrolling = false;
+            let sp_autoScrollLeft = -1;     // 프로그램이 옮긴 스크롤 위치 (scroll 이벤트가 늦게 와도 손으로 민 걸로 안 치게)
 
             function $(id) { return document.getElementById(id); }
             function cssVar(n) {
@@ -24217,11 +24218,13 @@
                 if (scroll && inner) {
                     sp_autoScrolling = true;
                     scroll.scrollLeft = Math.max(0, centerFrac * inner.clientWidth - scroll.clientWidth / 2);
+                    sp_autoScrollLeft = scroll.scrollLeft;
                     sp_autoScrolling = false;
                 }
                 sizeCanvas();
             }
-            // 확대 상태에서 재생 커서가 화면 밖으로 나가면 따라가기 (직접 스크롤 직후엔 잠시 보류)
+            // 확대 상태에서 재생 커서가 화면 오른쪽 끝에 닿으면(또는 화면 밖이면) 다음 화면으로 넘겨
+            // 커서를 화면 폭의 40% 자리에 둔다 (직접 스크롤 직후엔 잠시 보류)
             function followPlayhead() {
                 if (sp_zoom <= 1 || !hasFile() || sp_audio.paused) return;
                 var now = (window.performance && performance.now) ? performance.now() : Date.now();
@@ -24230,13 +24233,13 @@
                 if (!scroll || !inner) return;
                 var Wcss = inner.clientWidth;
                 var cx = (sp_audio.currentTime / sp_dur) * Wcss;
-                var view = scroll.clientWidth, left = scroll.scrollLeft, margin = view * 0.12;
-                var target = null;
-                if (cx < left + margin) target = cx - margin;
-                else if (cx > left + view - margin) target = cx - view + margin;
-                if (target != null) {
+                var view = scroll.clientWidth, left = scroll.scrollLeft;
+                if (cx < left || cx > left + view - Math.max(3, view * 0.01)) {
+                    var target = Math.max(0, Math.min(Wcss - view, cx - view * 0.4));
+                    if (Math.abs(target - left) < 1) return;   // 곡 끝 — 더 넘길 화면 없음
                     sp_autoScrolling = true;
-                    scroll.scrollLeft = Math.max(0, Math.min(Wcss - view, target));
+                    scroll.scrollLeft = target;
+                    sp_autoScrollLeft = scroll.scrollLeft;
                     sp_autoScrolling = false;
                 }
             }
@@ -24440,7 +24443,7 @@
                 $('spWaveScroll').addEventListener('scroll', function() {
                     // 보이는 구간만 그리므로 스크롤하면 다시 그림
                     if (!_spScrollRaf) _spScrollRaf = requestAnimationFrame(function() { _spScrollRaf = 0; draw(); });
-                    if (sp_autoScrolling) return;
+                    if (sp_autoScrolling || Math.abs(this.scrollLeft - sp_autoScrollLeft) < 1.5) return;
                     var now = (window.performance && performance.now) ? performance.now() : Date.now();
                     sp_userScrollUntil = now + 1200;
                 });
