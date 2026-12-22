@@ -1106,12 +1106,25 @@
             const img = p.preview_path
                 ? SB_URL + '/storage/v1/object/public/sheet-previews/' + encodeURIComponent(p.preview_path)
                 : 'https://ahnssamguitar.com/images/og/t/' + String(p.id).slice(0, 8).toLowerCase() + '.jpg';
+            // 2026-12-22 Search Console '판매자 목록' 경고: category 값이 잘못됨(구글 상품 분류가 아니라서 뺌) · 배송·반품 정보 없음 →
+            //   배송 = PDF라 0원·바로(0일), 반품 = 약관 3번 그대로 7일(내려받지 않았을 때) · 반품비 없음.
+            //   '제품 스니펫'의 review·aggregateRating 없음은 리뷰가 없어서 그대로 둔다(가짜 별점은 넣지 않음).
+            const day0 = { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' };
             const data = [{
                 '@context': 'https://schema.org', '@type': 'Product',
                 name: name + (who ? ' - ' + who : ''), description: desc, sku: String(p.id), image: [img],
-                category: '기타 악보', brand: { '@type': 'Brand', name: '안쌤의 기타나무숲' },
+                brand: { '@type': 'Brand', name: '안쌤의 기타나무숲' },
                 offers: { '@type': 'Offer', url, priceCurrency: 'KRW', price: Number(p.price || 0), availability: 'https://schema.org/InStock',
-                          seller: { '@type': 'Organization', name: '안쌤의 기타나무숲' } }
+                          itemCondition: 'https://schema.org/NewCondition',
+                          seller: { '@type': 'Organization', name: '안쌤의 기타나무숲' },
+                          shippingDetails: { '@type': 'OfferShippingDetails',
+                              shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'KRW' },
+                              shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'KR' },
+                              deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: day0, transitTime: day0 } },
+                          hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', applicableCountry: 'KR',
+                              returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 7,
+                              returnFees: 'https://schema.org/FreeReturn',
+                              merchantReturnLink: 'https://ahnssamguitar.com/legal/terms.html#refund' } }
             }, {
                 '@context': 'https://schema.org', '@type': 'BreadcrumbList',
                 itemListElement: [
