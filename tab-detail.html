@@ -1107,7 +1107,8 @@
                 ? SB_URL + '/storage/v1/object/public/sheet-previews/' + encodeURIComponent(p.preview_path)
                 : 'https://ahnssamguitar.com/images/og/t/' + String(p.id).slice(0, 8).toLowerCase() + '.jpg';
             // 2026-12-22 Search Console '판매자 목록' 경고: category 값이 잘못됨(구글 상품 분류가 아니라서 뺌) · 배송·반품 정보 없음 →
-            //   배송 = PDF라 0원·바로(0일), 반품 = 약관 3번 그대로 7일(내려받지 않았을 때) · 반품비 없음.
+            //   배송 = PDF라 0원·바로(0일), 반품 = 약관 페이지(legal/terms.html 머리의 정책표 '#refund')를 @id로 가리키기만 한다.
+            //   2026-12-23: 여기에 7일을 직접 적으면 구글이 returnMethod(매장·우편·무인함 반품뿐)를 요구해 경고 메일이 온다 → PDF에 맞는 값이 없어서 가리키는 방식으로.
             //   '제품 스니펫'의 review·aggregateRating 없음은 리뷰가 없어서 그대로 둔다(가짜 별점은 넣지 않음).
             const day0 = { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' };
             const data = [{
@@ -1121,10 +1122,7 @@
                               shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'KRW' },
                               shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'KR' },
                               deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: day0, transitTime: day0 } },
-                          hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', applicableCountry: 'KR',
-                              returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 7,
-                              returnFees: 'https://schema.org/FreeReturn',
-                              merchantReturnLink: 'https://ahnssamguitar.com/legal/terms.html#refund' } }
+                          hasMerchantReturnPolicy: { '@id': 'https://ahnssamguitar.com/legal/terms.html#refund' } }
             }, {
                 '@context': 'https://schema.org', '@type': 'BreadcrumbList',
                 itemListElement: [
